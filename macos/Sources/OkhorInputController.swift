@@ -11,22 +11,26 @@ import InputMethodKit
 /// cycles the layout (Avro Phonetic, Probhat, National,
 /// Munir Optima, Avro Easy, Bornona).
 @objc(OkhorIMKController)
-class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
+class OkhorIMKController: IMKInputController {
     var engine = EngineBridge()
     var layoutIdx = 0
     let candidateWindow: IMKCandidates?
 
-    override init() {
-        candidateWindow = IMKCandidates(owner: nil, style: kIMKCandidatesStyleGrid)
-        super.init()
-        candidateWindow?.setOwner(self)
+    override init(server: IMKServer!, delegate: Any!, client: IMKTextInput!) {
+        candidateWindow = IMKCandidates(server: server, panelType: .scrollingGrid)
+        super.init(server: server, delegate: delegate, client: client)
     }
 
-    // IMKCandidatesOwner: candidate window data source.
-    func candidateSelected(_ candidateString: NSAttributedString) {
-        // The window only displays; picks happen via digit keys
-        // in handle() (candidateSelected mirrors that flow for
-        // window clicks: matching text index is committed).
+    // IMKCandidates data source: the candidate window asks the
+    // controller for the current candidates (updateCandidates).
+    override func candidates(_ sender: Any!) -> [Any]! {
+        return engine.candidates().map { NSAttributedString(string: $0) }
+    }
+
+    // The window only displays; picks happen via digit keys
+    // in handle() (candidateSelected mirrors that flow for
+    // window clicks: matching text index is committed).
+    override func candidateSelected(_ candidateString: NSAttributedString!) {
         guard let client = self.client() else { return }
         let text = candidateString.string
         let cands = engine.candidates()
@@ -35,7 +39,7 @@ class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
         }
     }
 
-    func commitComposition(_ sender: Any!) {
+    override func commitComposition(_ sender: Any!) {
         // System commit request (e.g. app switch): commit top.
         guard let client = self.client(), engine.ok,
               !engine.inputText().isEmpty else { return }
@@ -45,11 +49,11 @@ class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
                               replacementRange: NSRange(location: NSNotFound, length: 0))
         }
         clearMarked(client: client)
-        candidateWindow?.hide(kIMKCandidatesHideDefaultCandidate)
+        candidateWindow?.hide()
     }
 
-    override func handle(_ event: NSEvent!, client: IMKTextInput!) -> Bool {
-        guard let event = event, let client = client, engine.ok else { return false }
+    override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
+        guard let event = event, let client = sender as? IMKTextInput, engine.ok else { return false }
         let flags = event.modifierFlags
         let composing = !engine.inputText().isEmpty
 
@@ -75,7 +79,7 @@ class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
             if composing {
                 _ = engine.reset?(engine.handle)
                 clearMarked(client: client)
-                candidateWindow?.hide(kIMKCandidatesHideDefaultCandidate)
+                candidateWindow?.hide()
                 return true
             }
             return false
@@ -117,7 +121,7 @@ class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
         let pre = engine.composition()
         if pre.isEmpty {
             clearMarked(client: client)
-            candidateWindow?.hide(kIMKCandidatesHideDefaultCandidate)
+            candidateWindow?.hide()
             return
         }
         let attr = NSAttributedString(string: pre, attributes: [
@@ -128,12 +132,11 @@ class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
                              replacementRange: NSRange(location: NSNotFound, length: 0))
         let cands = engine.candidates()
         if cands.count >= 2, let cw = candidateWindow {
-            cw.setCandidateStrings(cands.map { NSAttributedString(string: $0) })
-            cw.setSelectionCandidateIndex(0)
-            cw.update()
-            cw.show(kIMKCandidatesShowDefaultCandidate)
+            cw.setCandidateData(cands.map { NSAttributedString(string: $0) })
+            cw.updateCandidates()
+            cw.show(.below)
         } else {
-            candidateWindow?.hide(kIMKCandidatesHideDefaultCandidate)
+            candidateWindow?.hide()
         }
     }
 
@@ -144,7 +147,7 @@ class OkhorIMKController: IMKInputController, IMKCandidatesOwner {
             client.insertText(text,
                               replacementRange: NSRange(location: NSNotFound, length: 0))
         }
-        candidateWindow?.hide(kIMKCandidatesHideDefaultCandidate)
+        candidateWindow?.hide()
     }
 
     func clearMarked(client: IMKTextInput) {

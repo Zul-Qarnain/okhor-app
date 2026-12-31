@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.2.1] — 2026-12-31
+
+CI fix release: the Windows (MSVC) and macOS (swiftc) jobs
+failed to compile the v0.2.0 system-keyboard shells while
+Linux was green. No behaviour change.
+
+- Windows TSF (`windows/src/okhor_tsf.cpp`): `WINBOOL` does
+  not exist in MSVC headers — use `BOOL` (the type the SDK
+  declares for `ITfUIElement::Show`/`IsShown` and the
+  `ITfKeyEventSink` methods). The candidate element now
+  implements the real `ITfCandidateListUIElement` from
+  `msctf.h` — `GetUpdatedFlags`, `GetDocumentMgr`,
+  `GetCount`, `GetSelection`, `GetString`, `GetPageIndex`,
+  `SetPageIndex`, `GetCurrentPage` (with `TF_CLUIE_*`
+  change flags and paging) — replacing invented method
+  names/signatures that left the class abstract under MSVC.
+- macOS IMK (`macos/Sources/OkhorInputController.swift`):
+  use the real `IMKCandidates` API — created in the
+  designated `init(server:delegate:client:)` with
+  `IMKCandidates(server:panelType:)`, data supplied via
+  the controller's `candidates(_:)` data source plus
+  `setCandidateData`/`updateCandidates`, shown with
+  `show(.below)` and dismissed with `hide()`. Drop the
+  non-existent `IMKCandidatesOwner` protocol, `kIMK*`
+  style constants and invented setters; `candidateSelected`
+  and `commitComposition` gain `override`, and `handle`
+  takes the `Any!` client the superclass declares and
+  casts it to `IMKTextInput`.
+
 ## [0.2.0] — 2026-12-31
 
 Okhor becomes a real system keyboard: the same engine now

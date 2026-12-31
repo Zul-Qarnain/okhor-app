@@ -296,45 +296,102 @@ public:
         *pguid = CLSID_OkhoraTIP;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE Show(WINBOOL show) override {
+    HRESULT STDMETHODCALLTYPE Show(BOOL show) override {
         shown = show != FALSE;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE IsShown(WINBOOL *pshow) override {
+    HRESULT STDMETHODCALLTYPE IsShown(BOOL *pshow) override {
         if (!pshow) return E_INVALIDARG;
         *pshow = shown ? TRUE : FALSE;
         return S_OK;
     }
 #if defined(_MSC_VER)
-    // ITfCandidateListUIElement
-    HRESULT STDMETHODCALLTYPE GetSelectionBitmap(ULONG *, BYTE **) override {
-        return E_NOTIMPL;  // system draws default selection
+    // ITfCandidateListUIElement (Windows SDK msctf.h). The
+    // system candidate UI queries count/string/selection and
+    // paging through these; GetUpdatedFlags reports what
+    // changed since the last query (TF_CLUIE_* flags).
+    DWORD updatedFlags = TF_CLUIE_COUNTCHANGED | TF_CLUIE_SELECTIONCHANGED |
+                         TF_CLUIE_STRINGCHANGED;
+    ITfDocumentMgr *docMgr = nullptr;
+    UINT currentPage = 0;
+
+    ~CandidateUIElement() { if (docMgr) docMgr->Release(); }
+
+    void SetCandidates(const std::vector<std::string> &newCands) {
+        cands = newCands;
+        selected = 0;
+        currentPage = 0;
+        updatedFlags |= TF_CLUIE_COUNTCHANGED | TF_CLUIE_SELECTIONCHANGED |
+                        TF_CLUIE_STRINGCHANGED | TF_CLUIE_PAGEINDEXCHANGED |
+                        TF_CLUIE_CURRENTPAGECHANGED;
     }
-    HRESULT STDMETHODCALLTYPE GetCandidateText(ULONG index, BSTR *pbstr) override {
-        if (index >= cands.size() || !pbstr) return E_INVALIDARG;
-        *pbstr = SysAllocString(ToWide(cands[index]).c_str());
+    void SetDocMgr(ITfDocumentMgr *dim) {
+        if (dim == docMgr) return;
+        if (docMgr) docMgr->Release();
+        docMgr = dim;
+        if (docMgr) docMgr->AddRef();
+        updatedFlags |= TF_CLUIE_DOCUMENTMGRCHANGED;
+    }
+    UINT PageCount(UINT uPageSize) const {
+        return cands.empty() ? 0
+                             : (UINT)((cands.size() + uPageSize - 1) / uPageSize);
+    }
+
+    HRESULT STDMETHODCALLTYPE GetUpdatedFlags(DWORD *pdwUpdatedFlags) override {
+        if (!pdwUpdatedFlags) return E_INVALIDARG;
+        *pdwUpdatedFlags = updatedFlags;
+        updatedFlags = 0;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetCount(ULONG *puCount) override {
+    HRESULT STDMETHODCALLTYPE GetDocumentMgr(ITfDocumentMgr **ppDocMgr) override {
+        if (!ppDocMgr) return E_INVALIDARG;
+        if (!docMgr) { *ppDocMgr = nullptr; return E_FAIL; }
+        *ppDocMgr = docMgr;
+        docMgr->AddRef();
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetCount(UINT *puCount) override {
         if (!puCount) return E_INVALIDARG;
-        *puCount = (ULONG)cands.size();
+        *puCount = (UINT)cands.size();
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetSelection(ULONG *puSelectedIndex) override {
+    HRESULT STDMETHODCALLTYPE GetSelection(UINT *puSelectedIndex) override {
         if (!puSelectedIndex) return E_INVALIDARG;
-        *puSelectedIndex = selected;
+        *puSelectedIndex = (UINT)selected;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE SetSelection(ULONG uIndex) override {
-        if (uIndex >= cands.size()) return E_INVALIDARG;
-        selected = uIndex;
+    HRESULT STDMETHODCALLTYPE GetString(UINT uIndex, BSTR *pbstr) override {
+        if (!pbstr || uIndex >= cands.size()) return E_INVALIDARG;
+        *pbstr = SysAllocString(ToWide(cands[uIndex]).c_str());
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE Finalize() override { return S_OK; }
-    HRESULT STDMETHODCALLTYPE OnCandidateSelected(ULONG, ULONG *) override {
+    HRESULT STDMETHODCALLTYPE GetPageIndex(UINT *puPageIdx, UINT uPageSize,
+                                           UINT *puCount) override {
+        if (!puCount || uPageSize == 0) return E_INVALIDARG;
+        UINT pages = PageCount(uPageSize);
+        if (puPageIdx)
+            for (UINT i = 0; i < pages; i++) puPageIdx[i] = i * uPageSize;
+        *puCount = pages;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE Select(ULONG) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE SetPageIndex(UINT *puPageIdx, UINT uPageSize) override {
+        if (!puPageIdx || uPageSize == 0) return E_INVALIDARG;
+        // puPageIdx[i] is the first candidate index on page i
+        // (as filled by GetPageIndex); the current page is the
+        // last page whose first index is <= the selection.
+        UINT pages = PageCount(uPageSize);
+        UINT page = 0;
+        for (UINT i = 0; i < pages; i++)
+            if (puPageIdx[i] <= selected) page = i;
+        currentPage = page;
+        updatedFlags |= TF_CLUIE_PAGEINDEXCHANGED | TF_CLUIE_CURRENTPAGECHANGED;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetCurrentPage(UINT *puPage) override {
+        if (!puPage) return E_INVALIDARG;
+        *puPage = currentPage;
+        return S_OK;
+    }
 #endif
 };
 
@@ -376,9 +433,13 @@ class OkhorTIP : public ITfTextInputProcessor,
 #if defined(_MSC_VER)
         if (cands.size() < 2) { HideCandidates(); return; }
         if (!candElem) candElem = new CandidateUIElement();
-        candElem->cands = cands;
-        candElem->selected = 0;
+        candElem->SetCandidates(cands);
         candElem->shown = true;
+        ITfDocumentMgr *dim = nullptr;
+        if (threadMgr && SUCCEEDED(threadMgr->GetFocus(&dim)) && dim) {
+            candElem->SetDocMgr(dim);
+            dim->Release();
+        }
         BOOL show = TRUE;
         if (uiCookie == TF_INVALID_COOKIE)
             uiMgr->BeginUIElement(candElem, &show, &uiCookie);
@@ -478,29 +539,29 @@ public:
     }
 
     // ITfKeyEventSink
-    HRESULT STDMETHODCALLTYPE OnSetFocus(WINBOOL fActive) override {
+    HRESULT STDMETHODCALLTYPE OnSetFocus(BOOL fActive) override {
         if (!fActive && composing) ResetComposition();
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE OnTestKeyDown(ITfContext *, WPARAM wParam, LPARAM, WINBOOL *pfEaten) override {
+    HRESULT STDMETHODCALLTYPE OnTestKeyDown(ITfContext *, WPARAM wParam, LPARAM, BOOL *pfEaten) override {
         if (pfEaten) *pfEaten = KeyWouldHandle(wParam) ? TRUE : FALSE;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE OnTestKeyUp(ITfContext *, WPARAM, LPARAM, WINBOOL *pfEaten) override {
+    HRESULT STDMETHODCALLTYPE OnTestKeyUp(ITfContext *, WPARAM, LPARAM, BOOL *pfEaten) override {
         if (pfEaten) *pfEaten = FALSE;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE OnKeyDown(ITfContext *pic, WPARAM wParam, LPARAM lParam, WINBOOL *pfEaten) override {
+    HRESULT STDMETHODCALLTYPE OnKeyDown(ITfContext *pic, WPARAM wParam, LPARAM lParam, BOOL *pfEaten) override {
         HRESULT hr = HandleKey(pic, wParam, lParam);
         if (pfEaten) *pfEaten = keyEaten_ ? TRUE : FALSE;
         keyEaten_ = false;
         return hr;
     }
-    HRESULT STDMETHODCALLTYPE OnKeyUp(ITfContext *, WPARAM, LPARAM, WINBOOL *pfEaten) override {
+    HRESULT STDMETHODCALLTYPE OnKeyUp(ITfContext *, WPARAM, LPARAM, BOOL *pfEaten) override {
         if (pfEaten) *pfEaten = FALSE;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE OnPreservedKey(ITfContext *, REFGUID, WINBOOL *pfEaten) override {
+    HRESULT STDMETHODCALLTYPE OnPreservedKey(ITfContext *, REFGUID, BOOL *pfEaten) override {
         if (pfEaten) *pfEaten = FALSE;
         return S_OK;
     }
