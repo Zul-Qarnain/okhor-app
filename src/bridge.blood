@@ -1,0 +1,272 @@
+/// Okhor engine C ABI bridge: exposes the `okhor` engine
+/// session API to non-Blood shells (IBus engine, Windows TSF
+/// processor, macOS InputMethodKit) as plain C functions over
+/// UTF-8 bytes, so every platform shell drives the same
+/// engine code.
+///
+/// Build: `blood build . --emit cdylib --emit-header okhor_abi.h
+/// -o libokhor.so` (or `--emit staticlib` for `libokhor.a`).
+/// Handles are opaque `u64`s; a session plus its learned user
+/// dictionary lives in a `std.hot` shared box keyed by the
+/// handle, so no mutable globals are used and calls may come
+/// from any thread (the box lease serialises access to one
+/// session at a time).
+///
+/// String convention: text goes in and out as byte slices
+/// (pointer + length in C). Output functions copy as much as
+/// fits into the caller's buffer (no NUL terminator is
+/// written) and return the TOTAL byte length needed, or -1
+/// when the handle is invalid. Callers size buffers with a
+/// first query or a generous fixed buffer (4 KiB covers any
+/// realistic composition/candidate).
+namespace okhorapp.bridge
+
+/// One boxed engine session: the live composition session
+/// and the learned user dictionary candidates are ranked
+/// with. Owned by the shell that called `okhor_session_new`.
+pub struct BoxedSes {
+    pub sess: okhor.Session
+    pub dict: okhor.UserDict
+}
+
+/// The last space/newline-separated word of `text`.
+priv fn last_word_of(text: str) -> str {
+    let b = std.bytes.of_str(text)
+    let at: u64 = 0
+    let i: u64 = 0
+    while i < b.len() {
+        if b[i] == 32 || b[i] == 10 {
+            at = i + 1
+        }
+        i = i + 1
+    }
+    text[at..text.len()].clone()
+}
+
+/// Copy `text` (UTF-8) into `out`, truncated to fit; returns
+/// the full byte length of `text`.
+priv fn copy_out(text: str, mut out: [u8]) -> i32 {
+    let b = std.bytes.of_str(text)
+    let n: u64 = b.len()
+    if n > out.len() {
+        n = out.len()
+    }
+    let i: u64 = 0
+    while i < n {
+        out[i] = b[i]
+        i = i + 1
+    }
+    std.u64.to_i32(b.len())
+}
+
+/// Read a byte slice as UTF-8 text (invalid bytes become
+/// U+FFFD; shells pass keystrokes/UTF-8, so this is a guard,
+/// not a translation path).
+priv fn to_text(data: [u8]) -> str {
+    std.text.from_utf8_lossy(data)
+}
+
+/// ABI version: bump on any incompatible signature change.
+@export("okhor_abi_version")
+pub fn abi_version() -> u32 {
+    1u32
+}
+
+/// New session for `layout` (UTF-8 layout id; empty means
+/// Avro Phonetic). Returns an opaque handle, 0 on failure.
+/// The caller owns it and must call `okhor_free`.
+@export("okhor_session_new")
+pub fn session_new_c(layout: [u8]) -> u64 {
+    let name = to_text(layout)
+    let sess = if name == "" {
+        okhor.session_new()
+    } else {
+        okhor.session_new_layout(name)
+    }
+    let boxed = BoxedSes { sess: sess, dict: okhor.userdict_new() }
+    match std.hot.try_box_new_shared(boxed) {
+        .Ok(h) => h,
+        .Err(_) => 0u64,
+    }
+}
+
+/// Drop a session handle.
+@export("okhor_free")
+pub fn free_c(handle: u64) {
+    let _ = std.hot.try_box_drop<BoxedSes>(handle)
+}
+
+/// Feed typed text (usually one keystroke) into the session.
+/// Returns 0 on success, -1 on a bad handle.
+@export("okhor_feed")
+pub fn feed_c(handle: u64, data: [u8]) -> i32 {
+    let text = to_text(data)
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        let _ = okhor.session_feed(mut b.sess, text.clone())
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Backspace one grapheme cluster of the raw input.
+@export("okhor_backspace")
+pub fn backspace_c(handle: u64) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        let _ = okhor.session_backspace(mut b.sess)
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Backspace the whole word being composed.
+@export("okhor_backspace_word")
+pub fn backspace_word_c(handle: u64) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        let _ = okhor.session_backspace_word(mut b.sess)
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Commit candidate `index` (0 = top candidate) and learn
+/// the typed->committed pair; committed text goes to `out`.
+@export("okhor_commit")
+pub fn commit_c(handle: u64, index: u64, mut out: [u8]) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, str>(handle, |mut b: BoxedSes| -> str {
+        // Commit the chosen candidate first, then learn the
+        // pair: learning first (session_commit_learn) would
+        // re-rank the list and shift indices under the pick.
+        let typed = last_word_of(okhor.session_input(b.sess))
+        let cands = okhor.session_candidates_with(b.sess, b.dict)
+        let committed = okhor.session_commit_candidate_with(mut b.sess, index, b.dict)
+        let chosen = if index < cands.len() {
+            cands[index].clone()
+        } else {
+            last_word_of(committed)
+        }
+        if typed != "" && chosen != "" {
+            okhor.userdict_learn(mut b.dict, typed, chosen)
+        }
+        committed
+    }) {
+        .Some(t) => copy_out(t, mut out),
+        .None => -1i32,
+    }
+}
+
+/// Raw keystrokes being composed, into `out`.
+@export("okhor_input")
+pub fn input_c(handle: u64, mut out: [u8]) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, str>(handle, |mut b: BoxedSes| -> str {
+        okhor.session_input(b.sess)
+    }) {
+        .Some(t) => copy_out(t, mut out),
+        .None => -1i32,
+    }
+}
+
+/// Live Bangla composition (the preedit text), into `out`.
+@export("okhor_composition")
+pub fn composition_c(handle: u64, mut out: [u8]) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, str>(handle, |mut b: BoxedSes| -> str {
+        okhor.session_composition(b.sess)
+    }) {
+        .Some(t) => copy_out(t, mut out),
+        .None => -1i32,
+    }
+}
+
+/// Number of ranked candidates for the current input
+/// (learned pairs included), or -1 on a bad handle.
+@export("okhor_candidate_count")
+pub fn candidate_count_c(handle: u64) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        std.u64.to_i32(okhor.session_candidates_with(b.sess, b.dict).len())
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Candidate `index` (0-based) into `out`; -1 if out of range.
+@export("okhor_candidate")
+pub fn candidate_c(handle: u64, index: u64, mut out: [u8]) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, str>(handle, |mut b: BoxedSes| -> str {
+        let cands = okhor.session_candidates_with(b.sess, b.dict)
+        if index >= cands.len() { "" } else { cands[index].clone() }
+    }) {
+        .Some(t) => if t == "" { -1i32 } else { copy_out(t, mut out) },
+        .None => -1i32,
+    }
+}
+
+/// Switch layout by id; raw input is kept and recomposed.
+/// Returns 0 on success, -1 on a bad handle.
+@export("okhor_set_layout")
+pub fn set_layout_c(handle: u64, layout: [u8]) -> i32 {
+    let name = to_text(layout)
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        okhor.session_set_layout(mut b.sess, name.clone())
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Learn one typed->Bangla pair into the user dictionary.
+@export("okhor_learn")
+pub fn learn_c(handle: u64, typed: [u8], bangla: [u8]) -> i32 {
+    let t = to_text(typed)
+    let bn = to_text(bangla)
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        okhor.userdict_learn(mut b.dict, t.clone(), bn.clone())
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Learned dictionary as TSV (`typed<TAB>bangla<TAB>count`
+/// lines), into `out`, for the shell to persist.
+@export("okhor_userdict_export")
+pub fn userdict_export_c(handle: u64, mut out: [u8]) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, str>(handle, |mut b: BoxedSes| -> str {
+        okhor.userdict_export(b.dict)
+    }) {
+        .Some(t) => copy_out(t, mut out),
+        .None => -1i32,
+    }
+}
+
+/// Replace the learned dictionary from exported TSV text.
+@export("okhor_userdict_import")
+pub fn userdict_import_c(handle: u64, data: [u8]) -> i32 {
+    let text = to_text(data)
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        b.dict = okhor.userdict_import(text.clone())
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}
+
+/// Abandon the word being composed (session reset).
+@export("okhor_reset")
+pub fn reset_c(handle: u64) -> i32 {
+    match std.hot.try_with_box_mut<BoxedSes, i32>(handle, |mut b: BoxedSes| -> i32 {
+        okhor.session_reset(mut b.sess)
+        0i32
+    }) {
+        .Some(r) => r,
+        .None => -1i32,
+    }
+}

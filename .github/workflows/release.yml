@@ -1,0 +1,92 @@
+name: Release
+# On a vX.Y.Z tag: build the terminal app + all three system
+# keyboard shells and attach them to a GitHub release.
+permissions:
+  contents: write
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: blood check && blood lint && blood test
+      - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+      - run: |
+          gcc -Wall -Wextra -o /tmp/bridge_test bridge/test/bridge_test.c \
+            -Lbridge -lokhor -Wl,-rpath,$PWD/bridge -pthread
+          /tmp/bridge_test
+      - run: python3 linux/tests/test_engine.py
+      - run: blood build okhorapp.main -o okhor-app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okhor-linux
+          path: |
+            okhor-app
+            bridge/libokhor.so
+            linux/okhor_engine.py
+            linux/okhor_ibus.py
+            linux/okhor-ibus-engine
+            linux/okhor.xml
+            linux/okhor.svg
+            linux/install-linux.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
+      - run: |
+          cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=$PWD/bridge/okhor-bridge.dll
+          cmake --build build-win --config Release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okhor-windows
+          path: |
+            build-win/Release/okhor-tip.dll
+            build-win/Release/okhor-bridge.dll
+            windows/register-okhor.cmd
+            windows/unregister-okhor.cmd
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.dylib
+      - run: macos/build-macos.sh bridge/libokhor.dylib
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okhor-macos
+          path: build/OkhorInputMethod.app
+
+  release:
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Package artifacts
+        run: |
+          cd dist
+          for d in okhor-linux okhor-windows okhor-macos; do
+            zip -r "$d-${{ github.ref_name }}.zip" "$d"
+          done
+          ls -la
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

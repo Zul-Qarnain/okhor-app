@@ -1,9 +1,9 @@
 Package {
     name: "okhor-app"
-    version: "0.1.0"
+    version: "0.2.0"
     entry: "okhorapp.main"
     toolchain: "0.0.27"
-    ffi: Ffi {}
+    ffi: Ffi { symbols: ["okhor_*"] }
     caps: [.Env, .Fs, .Stdio]
     deps: [
         Dep { name: "okhor", source: .Git { url: "https://github.com/Zul-Qarnain/blood-okhor.git", tag: "v0.5.0" } }

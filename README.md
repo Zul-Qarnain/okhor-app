@@ -1,165 +1,159 @@
 # Okhor App — অক্ষর
 
-A Bangla typing app written in [Blood](https://blood.supply), on Blood's
-first-party terminal UI (`pkg/tui`), powered by the
-[Okhor engine](https://github.com/Zul-Qarnain/blood-okhor) v0.5.0
-(`blood pkg add github:Zul-Qarnain/blood-okhor@v0.5.0 --name okhor`).
-Type English — Avro Phonetic by default — and read live Bangla
-composition with ranked candidates. Space commits a word and
-*learns* it; number keys (1–6) or a click pick a candidate.
+Okhor is a **real system keyboard** for Bangla: type English
+(Avro Phonetic by default — also Probhat, National, Munir
+Optima, Avro Easy, Bornona layouts) and read live Bangla
+composition with ranked candidates, in **every app**, on
+**Linux (IBus), Windows (TSF) and macOS (InputMethodKit)**.
 
-## Run
+All three platform shells drive one shared engine — the
+[Okhor engine](https://github.com/Zul-Qarnain/blood-okhor)
+v0.5.0 — through a small C ABI implemented in
+[`src/bridge.blood`](src/bridge.blood) (`bridge/okhor_abi.h`):
+session new/feed/backspace/commit/candidates/layout/learn,
+UTF-8 in and out. The original terminal app (`pkg/tui`) is
+still included and working.
 
-Needs a Blood 0.0.27 toolchain, then:
+## Download & install
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`
+on each `v*` tag) and attached to the GitHub release as
+per-OS zips. Or build from source (needs Blood 0.0.27 +
+your OS toolchain: Python 3 on Linux, MSVC/CMake on Windows,
+swiftc on macOS).
+
+### Linux (IBus)
+
+```sh
+blood pkg fetch
+blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+linux/install-linux.sh          # --uninstall removes it
+ibus restart                     # install script does this if ibus exists
+```
+
+Then add the input method: **GNOME Settings → Keyboard →
+Input Sources → + → Bangla → Okhor Bangla** (or your desktop's
+IBus settings, engine `okhor`). Needs IBus + python3-gi at
+runtime (standard on GNOME/KDE desktops). Keys: letters type
+and compose as preedit with a candidate table; **Space/Enter**
+commit + learn the top candidate; **1–9** pick a candidate;
+**Backspace** edits; **Esc** cancels. Switch layout from the
+IBus panel's Okhor layout property (cycles all six layouts).
+Learned pairs persist to `~/.local/share/okhor/userdict.tsv`.
+
+### Windows (TSF)
+
+Build the bridge DLL, then the TIP with CMake/MSVC:
+
+```powershell
+blood pkg fetch
+blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
+cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=$PWD\bridge\okhor-bridge.dll
+cmake --build build-win --config Release
+```
+
+Elevated prompt, from `windows/` (register script copies the
+DLLs to `%ProgramFiles%\Okhor` and runs `regsvr32`):
+
+```bat
+register-okhor.cmd      :: unregister-okhor.cmd removes it
+```
+
+Then add **Bangla → Okhor Bangla** (Settings → Time &
+language → Language & region) and switch with the language
+bar / `Win+Space`. Keys mirror Linux; **Ctrl+Alt+T** cycles
+layout. Learned pairs persist to `%LOCALAPPDATA%\Okhor\userdict.tsv`.
+The TIP dynamically loads `okhor-bridge.dll` from beside
+`okhor-tip.dll`, so keep the two together.
+
+### macOS (InputMethodKit)
+
+```sh
+blood pkg fetch
+blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.dylib
+macos/build-macos.sh bridge/libokhor.dylib   # swiftc, no Xcode needed
+macos/install-macos.sh                        # -> ~/Library/Input Methods
+```
+
+Add **Okhor Bangla** in System Settings → Keyboard → Input
+Sources (+ → Bangla). Keys mirror the other platforms;
+**Ctrl+Option+T** cycles layout; candidates appear in the
+IMK candidate window. If it doesn't appear, log out/in.
+
+### Terminal app (still works)
 
 ```sh
 blood pkg fetch
 blood run okhorapp.main
-# or build a binary:
-blood build okhorapp.main -o okhor-app
-./okhor-app
-./okhor-app --help      # --version / -V also work, no UI opens
+# or: blood build okhorapp.main -o okhor-app && ./okhor-app
 ```
 
-`--help`/`--version` are handled before the UI opens, so the
-binary is scriptable and smoke-testable without a terminal.
+Type English, Space commits + learns, 1–6 pick, Ctrl+T layout,
+Ctrl+B Bijoy output, Ctrl+G theme, Ctrl+Y export to
+`okhor-output.txt`, Ctrl+C quit. `--help`/`--version` work
+without opening the UI. Learned pairs persist to
+`$OKHOR_USERDICT` (default `okhor-userdict.tsv`).
 
-### Screenshot
+## Status per OS (honest)
 
-The app is a terminal UI, so a screenshot is a terminal
-capture: open it in your terminal, type `ami bangla`, and
-capture the window (e.g. your terminal's screenshot shortcut,
-or `script -qec "./okhor-app" /dev/null` recordings). There is
-no bundled screenshot yet — the headless `tui.TestApp` tests
-assert the rendered text (title, composition, candidates,
-status line) instead of pixels.
+| Shell | Built | Tested here | Not yet verified |
+| --- | --- | --- | --- |
+| Engine bridge (C ABI) | Linux `.so` + static lib | ✅ C test: `ami`→আমি, commit learns, bad handle −1 | Windows/macOS bridge builds run only in CI |
+| Linux IBus | engine + component + installer | ✅ headless engine-core unit tests; installer run to a temp prefix; component XML valid | ⚠️ **not run under `ibus-daemon`** (none on the build VPS); needs a real desktop run |
+| Windows TSF | ✅ cross-compiled (MinGW) here; MSVC in CI | ✅ DLL exports verified (`DllRegisterServer` etc.) | ⚠️ **not run on Windows**; candidate-window branch compiles only under MSVC (GitHub Actions) |
+| macOS IMK | swiftc in CI (`macos-latest`) | ❌ no swiftc/Mach-O toolchain on the Linux VPS | ⚠️ **not run on macOS**; build proved only by CI |
+| Terminal app | ✅ | ✅ `blood check/lint/test` green, binary smoke | — |
 
-## What it does
+## Fonts
 
-- **Live composition** — every keystroke recomputes the Bangla
-  through the engine session API (`ami` → আমি, `bhalo` → ভালো).
-- **Candidate bar** — up to 6 ranked candidates (dictionary +
-  frequency + learned pairs). Press **1–6** or click a chip to
-  commit one; the pick is learned.
-- **Space / Enter commits and learns** the typed→committed
-  pair into a user dictionary, persisted as TSV to
-  `okhor-userdict.tsv` (override with `$OKHOR_USERDICT`) and
-  reloaded on the next run. Learned pairs outrank built-ins.
-- **Layouts** — Avro Phonetic, Probhat, National, Munir
-  Optima, Avro Easy, Bornona. Click a layout chip or press
-  **Ctrl+T** to cycle; the word being typed recomposes.
-- **Output area** — committed Bangla accumulates below.
-  **Ctrl+Y** (or the Copy/Export chip) writes it to
-  `okhor-output.txt`.
-- **Bijoy toggle** — **Ctrl+B** switches output/copy/export
-  between Unicode and Bijoy (`unicode_to_bijoy`).
-- **Theme** — dark by default (the author's standing
-  preference); **Ctrl+G** toggles light/dark.
-- **Editing** — Backspace deletes one grapheme cluster of the
-  raw input (never half a conjunct/kar; with nothing being
-  composed it eats the last output grapheme);
-  **Ctrl+Backspace / Ctrl+W** deletes a whole word;
-  **Ctrl+U** clears the word being composed. Paste works too.
-- **Status line** — app + engine versions, the 213,849-word
-  dictionary count, learned-pair count, active layout.
-
-Keys: printable keys type · `Space`/`Enter` commit+learn ·
-`1`–`6` pick · `Ctrl+T` layout · `Ctrl+B` Bijoy · `Ctrl+G`
-theme · `Ctrl+Y` export · `Ctrl+C`/`Ctrl+Q`/`Esc` quit.
-Mouse clicks work on candidate, layout and control chips.
-
-## Why a terminal UI (pkg/tui, not pkg/ui)
-
-`pkg/ui` — Blood's first-party native GPU windows — is the
-preferred target for a desktop window, and the engine/UI
-state logic here is front-end agnostic (`src/state.blood`
-has no UI dependency, so a `pkg/ui` shell can reuse it).
-On the Linux VPS where this was built and verified, `pkg/ui`
-**builds but cannot run**: there is no `wgpu-native` v29
-renderer installed, so a `ui` binary exits 2 immediately
-(`built without the wgpu-native v29 renderer …`) for both
-windowed and `--headless-render` runs, and there is no
-display. Rather than ship an unverifiable window, the app
-uses `pkg/tui`, which runs in any terminal, is testable
-headless (`tui.TestApp`), and was verified end-to-end in a
-real pty here (type → compose → commit → learn → export).
-On a machine with wgpu-native v29 + a Vulkan driver + a
-display, a `pkg/ui` front end over `src/state.blood` is the
-natural next step; `pkg/ui`'s headless `FakeShell` tests
-would exercise it in CI.
-
-## Fonts (Bangla rendering)
-
-The TUI sends Unicode text to your terminal; **your terminal
-emulator's font must cover Bangla** (e.g. Noto Sans Bengali,
-Hind Siliguri, Baloo Da 2 — usually installed by default on
-Bangladeshi/Indian desktop installs). Without a Bengali
-font you will see boxes/tofu even though the text bytes are
-correct. Shaping/width: `pkg/tui` measures with
-`ui.tokens` cluster widths, so conjuncts (ক্ষ, স্ত্র) stay
-whole. For a future `pkg/ui` window, install a Bengali font
-system-wide (Fontconfig on Linux, so HarfBuzz can find it).
-
-## Clipboard
-
-`pkg/ui.desktop` clipboard APIs cover **files and PNG
-images only** (and return `Unsupported` on Linux) — there is
-no text-clipboard call to use. `pkg/terminal` can encode an
-OSC 52 clipboard write, but `tui.run`'s update closures
-expose no output sink to queue one safely mid-frame. So
-Copy here means **export to `okhor-output.txt`** (and the
-status line says so); select-and-copy in your terminal also
-works, as with any TUI. (If a future `pkg/tui` runtime
-exposes an OSC 52 queue, Copy can write straight to the
-terminal clipboard.)
-
-## Files the app writes
-
-- `$OKHOR_USERDICT` (default `./okhor-userdict.tsv`) —
-  learned pairs, TSV `typed<TAB>bangla<TAB>count`, rewritten
-  after each newly learned pair, loaded at startup.
-- `./okhor-output.txt` — on Copy/Export only.
-
-Both are per-working-directory; run the app from a directory
-you don't mind them in.
+Bangla rendering is your OS/apps' job: install a Bengali
+font (Noto Sans Bengali, Hind Siliguri, Baloo Da 2 — usually
+present by default). Without one you get boxes/tofu even
+though the committed text bytes are correct Unicode.
 
 ## Development
 
 ```sh
-blood check .    # typecheck (toolchain 0.0.27)
-blood lint .     # 0 findings
-blood test .     # state logic + headless TUI draw/key tests
+blood check . && blood lint . && blood test .     # terminal app + bridge types
+blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+gcc -o /tmp/bridge_test bridge/test/bridge_test.c -Lbridge -lokhor \
+    -Wl,-rpath,$PWD/bridge -pthread && /tmp/bridge_test
+python3 linux/tests/test_engine.py                # IBus engine core, headless
+x86_64-w64-mingw32-g++ -std=c++17 -shared windows/src/okhor_tsf.cpp \
+    -o /tmp/okhor-tip.dll -lshlwapi -lole32 -loleaut32 -luuid   # Windows shell cross-check
 ```
 
-- `src/state.blood` — pure app logic over the engine
-  session/userdict APIs (no UI, unit-tested headless).
-- `src/main.blood` — the `pkg/tui` front end: `draw`,
-  `update`, `on_key`, `--help`/`--version`, persistence.
+CI (`.github/workflows/ci.yml`) runs all of the above plus
+the Windows/MSVC and macOS/swiftc builds on their native
+runners. Architecture notes and limits: see
+`SYSTEM-KEYBOARD-REPORT.md` in the release bundle / repo
+history, and `bridge/okhor_abi.h` for the ABI contract.
 
-CI runs check/lint/test and a `--help` smoke test; the
-interactive UI itself is not run in CI (no tty/GPU there) —
-the `TestApp` tests cover draw and key handling instead.
+Files the shells write: per-user learned dictionary
+(Linux `~/.local/share/okhor/userdict.tsv`, Windows
+`%LOCALAPPDATA%\Okhor\userdict.tsv`, macOS
+`~/Library/Application Support/Okhor/userdict.tsv`) and, for
+the terminal app only, `okhor-userdict.tsv` /
+`okhor-output.txt` in the working directory.
 
-## Honest limits (v0.1.0)
+## Honest limits (v0.2.0)
 
-- Terminal UI, not a native window or an OS IME: it does not
-  type into other apps yet (the engine's session API is the
-  IME-shaped part; an IBus/TSF shell is future work).
-- Number keys 1–6 pick candidates while composing, so a word
+- Number keys 1–9 pick candidates while composing, so a word
   cannot *start* with those digits (the usual IME trade-off).
-- Tab moves keyboard focus between controls (tui default);
-  typing targets the input box, which starts focused —
-  click it (or restart) if focus has moved to a chip.
-  Mouse clicks on chips work regardless.
-- No layout-file import in the app yet (the engine supports
-  it; the app exposes the 5 fixed layouts + Phonetic).
-- Output area shows the whole committed text; very long
-  pastes scroll off the top of the terminal pane.
+- Linux: verified headless, not yet on a live desktop session.
+- Windows: candidate list window is MSVC-build-only code
+  (MinGW headers lack `ITfCandidateListUIElement`; the
+  fallback is composition + digit picks) and nothing has run
+  on Windows yet.
+- macOS: code-complete and CI-built, not yet run on a Mac.
+- No layout-file import in the shells yet (engine supports
+  it; shells expose the six fixed layouts).
 
 ## License
 
-MIT for the app code (see `LICENSE`). The Okhor engine is a
-fetched dependency with its own licenses for code and data
-(upodesh MIT, Google lexicon CC BY 4.0, bn_50k-derived
-frequency tiers CC BY-SA 4.0, poriborton Bijoy table MIT) —
-see `NOTICE` and the engine's own NOTICE/data READMEs.
+MIT for the app/shell code (`LICENSE`). The Okhor engine is
+a fetched dependency with its own licenses for code and
+data (see `NOTICE` and the engine's own NOTICE).
+Input-method shell code here is original clean-room work;
+no code was copied from OpenBangla (GPL-3.0) or Avro/riti
+(MPL-2.0) — see `NOTICE`.

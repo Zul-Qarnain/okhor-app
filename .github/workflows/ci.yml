@@ -6,7 +6,7 @@ on:
     branches: [main]
   pull_request:
 jobs:
-  test:
+  linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,3 +22,69 @@ jobs:
       # tui.TestApp tests in src/main.blood. What CI can run
       # for real: build the binary and smoke its CLI flags.
       - run: blood build okhorapp.main -o okhor-app && ./okhor-app --help && ./okhor-app --version
+      # Engine C ABI bridge: build the shared library, run the
+      # C test (ami -> আমি through the ABI), then the IBus
+      # engine-core tests headless (no gi/IBus needed there).
+      - name: Build bridge shared library
+        run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+      - name: Bridge C test
+        run: |
+          gcc -Wall -Wextra -o /tmp/bridge_test bridge/test/bridge_test.c \
+            -Lbridge -lokhor -Wl,-rpath,$PWD/bridge -pthread
+          /tmp/bridge_test
+      - name: IBus engine-core tests (headless)
+        run: python3 linux/tests/test_engine.py
+      - name: IBus component XML validity
+        run: python3 -c "import xml.etree.ElementTree as E; E.parse('linux/okhor.xml'); print('okhor.xml parses')"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okhor-linux-${{ github.sha }}
+          path: |
+            bridge/libokhor.so
+            okhor-app
+
+  windows:
+    # MSVC build of the TSF text input processor + the
+    # Blood-built bridge DLL. Cannot run here (no Windows GUI);
+    # this job proves it compiles/links and ships the DLLs.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - name: Build bridge DLL (windows-x64)
+        run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
+      - name: Build TSF processor (MSVC)
+        run: |
+          cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=$PWD/bridge/okhor-bridge.dll
+          cmake --build build-win --config Release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okhor-windows-${{ github.sha }}
+          path: |
+            build-win/Release/okhor-tip.dll
+            build-win/Release/okhor-bridge.dll
+            windows/register-okhor.cmd
+            windows/unregister-okhor.cmd
+
+  macos:
+    # swiftc build of the InputMethodKit bundle + native
+    # Blood bridge dylib. Cannot run here (no macOS GUI);
+    # this job proves it compiles and ships the .app contents.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - name: Build bridge dylib (native)
+        run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.dylib
+      - name: Build InputMethodKit bundle
+        run: macos/build-macos.sh bridge/libokhor.dylib
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okhor-macos-${{ github.sha }}
+          path: build/OkhorInputMethod.app

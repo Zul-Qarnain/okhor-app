@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IBus component description for Okhor. install-linux.sh copies
+     this file with the exec/icon placeholders replaced by real
+     absolute paths into ~/.local/share/ibus/component/okhor.xml -->
+<component>
+  <name>org.freedesktop.IBus.Okhora</name>
+  <description>Okhor Bangla input method (Avro Phonetic and fixed layouts)</description>
+  <version>0.2.0</version>
+  <author>Mohammad Shihab Hossain</author>
+  <license>MIT</license>
+  <homepage>https://github.com/Zul-Qarnain/okhor-app</homepage>
+  <exec>@EXEC@</exec>
+  <engines>
+    <engine>
+      <name>okhor</name>
+      <language>bn</language>
+      <license>MIT</license>
+      <author>Mohammad Shihab Hossain</author>
+      <description>Okhor Bangla: type English, read Bangla. Avro Phonetic, Probhat, National, Munir Optima, Avro Easy, Bornona layouts with ranked candidates and a learned user dictionary.</description>
+      <icon>@ICON@</icon>
+      <rank>80</rank>
+    </engine>
+  </engines>
+</component>

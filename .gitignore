@@ -2,3 +2,13 @@ okhor-app
 okhor-userdict.tsv
 okhor-output.txt
 target/
+bridge/libokhor.so
+bridge/libokhor.dylib
+bridge/libokhor.a
+bridge/okhor-bridge.dll
+build/
+build-win/
+*.dll
+
+__pycache__/
+*.pyc

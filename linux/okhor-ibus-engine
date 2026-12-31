@@ -1,0 +1,4 @@
+#!/bin/sh
+# Okhor IBus engine launcher. Installed next to okhor_ibus.py by
+# install-linux.sh; the IBus component file points here.
+exec python3 "$(dirname "$0")/okhor_ibus.py" "$@"

@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.2.0] — 2026-12-31
+
+Okhor becomes a real system keyboard: the same engine now
+types Bangla into every app on Linux, Windows and macOS,
+behind one C ABI bridge. The v0.1.0 terminal app is
+unchanged and still green.
+
+- Engine bridge (`src/bridge.blood`): the okhor engine
+  session API exposed as a stable C ABI (`@export`,
+  `std.hot` shared boxes, UTF-8 slices) — session
+  new/feed/backspace/backspace-word/commit/candidates/
+  layout/learn/userdict export+import/free, plus
+  `okhor_abi_version`. Builds as cdylib and staticlib;
+  proven by `bridge/test/bridge_test.c` (`ami` → আমি,
+  commit learns `bhalo`→ভালো, bad handles return −1).
+  Note: the bridge commits the chosen candidate before
+  learning it, because learning first re-ranks the
+  candidate list and would shift digit-pick indices.
+- Linux: IBus engine (`linux/`) — Python engine shell over
+  the bridge (`okhor_engine.py` core + `okhor_ibus.py`),
+  preedit + candidate lookup table, Space/Enter commit+
+  learn, 1–9 picks, layout property cycling all six
+  layouts, per-user TSV userdict persistence, component
+  XML (`okhor.xml`) and `install-linux.sh` (+`--uninstall`).
+  Headless unit tests drive the real bridge (7 tests);
+  not yet run under a live ibus-daemon (unavailable on
+  the build VPS).
+- Windows: TSF text input processor in C++
+  (`windows/src/okhor_tsf.cpp`, CMake): COM registration,
+  `ITfTextInputProcessor`/`ITfKeyEventSink` composition,
+  digit picks, Ctrl+Alt+T layout cycle, candidate list UI
+  element (MSVC builds), `register-okhor.cmd`/
+  `unregister-okhor.cmd`, bridge loaded dynamically.
+  Cross-compiled with MinGW on the VPS (exports verified);
+  not yet run on Windows. Blood's windows-x64 cdylib
+  cannot link on the Linux VPS (no MSVC/UCRT libs) — the
+  `windows-latest` CI job builds it natively.
+- macOS: InputMethodKit app in Swift (`macos/Sources/`):
+  `IMKInputController` with marked text + `IMKCandidates`
+  window, Ctrl+Option+T layout cycle, `dlopen` bridge,
+  Xcode-free `build-macos.sh` (swiftc) and
+  `install-macos.sh` (~/Library/Input Methods). Built by
+  the `macos-latest` CI job; not yet run on a Mac (no
+  swiftc/Mach-O toolchain on the VPS).
+- CI: three-OS matrix (Linux runs check/lint/test, binary
+  smoke, bridge C test, engine tests; Windows builds the
+  TSF DLL; macOS builds the .app) and a tag-triggered
+  release workflow attaching per-OS zips.
+
+Honest status: Linux shell verified headless only;
+Windows/macOS shells are compile-proven (MinGW cross /
+CI), not runtime-proven on their OSes. See README
+"Status per OS".
+
 ## [0.1.0] — 2026-12-31
 
 First release: a Bangla typing app on Blood's first-party

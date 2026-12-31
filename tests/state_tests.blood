@@ -122,7 +122,7 @@ test "theme default dark, clear operations, status line" {
     okhorapp.state.app_clear_output(mut a)
     assert a.output == ""
     let line = okhorapp.state.app_status_line(a)
-    assert line.contains("Okhor App 0.1.0")
+    assert line.contains("Okhor App ${okhorapp.state.APP_VERSION}")
     assert line.contains("engine 0.5.0")
     assert line.contains("dictionary")
     assert line.contains("Avro Phonetic")

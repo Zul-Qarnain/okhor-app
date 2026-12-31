@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Okhor InputMethodKit bundle Info.plist. InputMethodConnectionName
+     must match the IMKServer name in Sources/main.swift;
+     InputMethodServerControllerClass is the @objc name of the
+     IMKInputController subclass. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>bn</string>
+    <key>CFBundleExecutable</key>
+    <string>OkhorInputMethod</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.okhor.inputmethod</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Okhor</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.2.0</string>
+    <key>LSBackgroundOnly</key>
+    <true/>
+    <key>InputMethodConnectionName</key>
+    <string>com.okhor.inputmethod_Connection</string>
+    <key>InputMethodServerControllerClass</key>
+    <string>OkhorIMKController</string>
+    <key>tsInputMethodCharacterRepertoireKey</key>
+    <array>
+        <string>Latn</string>
+        <string>Beng</string>
+    </array>
+    <key>tsInputMethodIconFileKey</key>
+    <string>okhor.icns</string>
+</dict>
+</plist>
