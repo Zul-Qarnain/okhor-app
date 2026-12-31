@@ -1,0 +1,54 @@
+name: Star Gate
+
+# Contributors must star this repository before their PR can merge.
+# If this project helps you, a star ⭐ means a lot and helps others find
+# it — please star before merging, thank you!
+#
+# NOTE: GitHub blocks pull_request_target by default in public repos; a
+# repository Actions policy allows it for this workflow file only, or runs
+# end in startup_failure with no jobs. The scheduled refresh below is the
+# backstop: it runs from the default branch, re-checks every open PR, and
+# refreshes the same check/comment every 15 minutes.
+# pull_request_target runs in the base-repo context so the gate can comment
+# and report a check on fork PRs. Safety: this workflow only checks out the
+# BASE branch (never PR code) and never executes anything from the PR.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  schedule:
+    # Refresh open PRs so contributors who star after opening go green
+    # without pushing a new commit.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  checks: write
+
+# One group for every trigger: a PR-triggered run and the scheduled
+# refresh must never upsert the gate comment at the same time (both could
+# see "no comment yet" and post duplicates).
+concurrency:
+  group: star-gate
+  cancel-in-progress: false
+
+jobs:
+  star-gate:
+    name: star-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Base repository only: for pull_request_target the default ref is
+      # already the base branch; pinning the base SHA makes that explicit.
+      # Never use github.event.pull_request.head.* here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const { main } = require('./.github/scripts/star-gate.js');
+            await main({ github, context, core });

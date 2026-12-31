@@ -1,0 +1,14 @@
+Package {
+    name: "okhor-app"
+    version: "0.1.0"
+    entry: "okhorapp.main"
+    toolchain: "0.0.27"
+    ffi: Ffi {}
+    caps: [.Env, .Fs, .Stdio]
+    deps: [
+        Dep { name: "okhor", source: .Git { url: "https://github.com/Zul-Qarnain/blood-okhor.git", tag: "v0.5.0" } }
+        Dep { name: "tui", source: .Blood, caps: [.Env], allow_ffi: true }
+        Dep { name: "terminal", source: .Blood, caps: [.Env], allow_ffi: true }
+        Dep { name: "ui.tokens", source: .Blood }
+    ]
+}

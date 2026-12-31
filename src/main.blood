@@ -1,0 +1,344 @@
+/// Okhor App (অক্ষর Okhor): a Bangla typing window built on
+/// Blood's first-party `pkg/tui`, over the `okhor` engine
+/// library (Avro Phonetic + five fixed layouts, ranked
+/// candidates, learned user dictionary, Bijoy conversion).
+///
+/// Why `pkg/tui` and not `pkg/ui`: `pkg/ui` (native GPU
+/// windows) builds on this Linux VPS but cannot run — there
+/// is no wgpu-native v29 renderer installed, so a `ui` binary
+/// exits 2 immediately ("built without the wgpu-native v29
+/// renderer") for both windowed and headless-render runs.
+/// `pkg/tui` renders into the user's terminal (which owns
+/// Bangla fonts/shaping) and is fully testable headless.
+/// See README.md "Why a terminal UI" for the evidence.
+///
+/// Keys: printable keys type into the session; Space/Enter
+/// commits and learns; 1-6 pick a candidate; Backspace
+/// deletes a grapheme (Ctrl+Backspace: a word); Ctrl+T next
+/// layout; Ctrl+B Bijoy output; Ctrl+G theme; Ctrl+U clear
+/// input; Ctrl+Y copy/export output to okhor-output.txt;
+/// Ctrl+C / Ctrl+Q / Esc quit. Mouse clicks work on the
+/// candidate chips, layout chips and control chips.
+namespace okhorapp
+
+/// Front-end messages from clickable chips.
+@derive(Copy)
+enum Msg { Pick(u64), SetLayout(u64), ToggleBijoy, ToggleTheme, CopyExport, ClearOutput, Quit }
+
+/// The learned-dictionary TSV path, overridable with the
+/// OKHOR_USERDICT environment variable.
+priv fn userdict_path() -> str needs { std.sys.Env } {
+    let .Some(p) = std.sys.Env.var("OKHOR_USERDICT") else {
+        return "okhor-userdict.tsv"
+    }
+    if p == "" { "okhor-userdict.tsv" } else { p }
+}
+
+/// Load the learned dictionary from `path` when the file
+/// exists; a missing/unreadable file just starts empty.
+priv fn load_userdict(mut s: okhorapp.state.App) needs { std.sys.Fs } {
+    try {
+        let text = std.sys.Fs.read_text(s.userdict_path)?
+        okhorapp.state.app_import_userdict(mut s, text)
+        s.status = "type English, space commits (learned dictionary loaded)"
+    } catch {
+        std.sys.IoError { .. } => {
+            s.status = "no saved dictionary yet (starts empty)"
+        }
+        std.Malformed { .. } => {
+            s.status = "saved dictionary unreadable (starts empty)"
+        }
+    }
+}
+
+/// Persist the learned dictionary after a commit clipped a
+/// new pair in. Failures only change the status line.
+priv fn persist_userdict(mut s: okhorapp.state.App) needs { std.sys.Fs } {
+    if !s.learn_dirty {
+        return
+    }
+    s.learn_dirty = false
+    try {
+        std.sys.write_text(s.userdict_path, okhorapp.state.app_export_userdict(s))?
+    } catch {
+        std.sys.IoError { .. } => {
+            s.status = "could not write ${s.userdict_path}"
+        }
+    }
+}
+
+/// Copy/export: write the committed output (Bijoy-encoded
+/// when the Bijoy toggle is on) to okhor-output.txt.
+/// `pkg/ui.desktop` clipboard APIs cover files/PNG only and
+/// return Unsupported on Linux; `pkg/tui.run` update
+/// closures expose no OSC 52 sink, so the export file is
+/// the reliable path (see README).
+priv fn copy_export(mut s: okhorapp.state.App) needs { std.sys.Fs } {
+    let text = okhorapp.state.app_copy_text(s)
+    try {
+        std.sys.write_text("okhor-output.txt", text)?
+        s.status = "copied/exported ${text.len()} bytes to okhor-output.txt"
+    } catch {
+        std.sys.IoError { .. } => {
+            s.status = "export failed (could not write okhor-output.txt)"
+        }
+    }
+}
+
+fn draw(mut s: okhorapp.state.App, mut v: tui.View<Msg>) {
+    let labels = okhorapp.state.layout_labels()
+    let theme = if s.dark {
+        tui.Theme.dark(v.color_depth())
+    } else {
+        tui.Theme.light(v.color_depth())
+    }
+    v.with_theme(theme) { mut v =>
+        v.col(tui.Box { padding: .all(1) }) { mut v =>
+            v.text("অক্ষর  Okhor — type English, read Bangla", .{ bold: true })
+            v.text("Layout: ${labels[s.layout_idx]}   (Ctrl+T next, or click a layout below)", .{ dim: true })
+            let inp = tui.TextInputState.single_line().with_text(okhorapp.state.app_input(s))
+            tui.text_input(mut v, "compose", mut inp, "type here: ami bangla bhalobasha", tui.TextInputOptions {})
+            v.text("→ ${okhorapp.state.app_composition(s)}", .{ bold: true })
+            let cands = okhorapp.state.app_candidates(s)
+            v.row(tui.Box {}) { mut v =>
+                if cands.is_empty() {
+                    v.text("(candidates appear as you type)", .{ dim: true })
+                }
+                for i in 0..cands.len() {
+                    if i >= 6u64 { break }
+                    v.text(" [${i + 1u64}] ${cands[i]} ", .{})
+                    v.on_click(.Pick(i))
+                }
+            }
+            v.row(tui.Box {}) { mut v =>
+                for i in 0..labels.len() {
+                    if i == s.layout_idx {
+                        v.text(" ●${labels[i]}● ", .{ bold: true })
+                    } else {
+                        v.text(" ${labels[i]} ", .{})
+                    }
+                    v.on_click(.SetLayout(i))
+                }
+            }
+            v.row(tui.Box {}) { mut v =>
+                if s.bijoy {
+                    v.text(" [Bijoy: on] ", .{ bold: true })
+                } else {
+                    v.text(" [Bijoy: off] ", .{})
+                }
+                v.on_click(.ToggleBijoy)
+                if s.dark {
+                    v.text(" [Theme: dark] ", .{})
+                } else {
+                    v.text(" [Theme: light] ", .{})
+                }
+                v.on_click(.ToggleTheme)
+                v.text(" [Copy/Export] ", .{})
+                v.on_click(.CopyExport)
+                v.text(" [Clear output] ", .{})
+                v.on_click(.ClearOutput)
+                v.text(" [Quit] ", .{})
+                v.on_click(.Quit)
+            }
+            v.divider()
+            let shown = okhorapp.state.app_display_output(s)
+            if shown == "" {
+                v.text("(committed Bangla appears here)", .{ dim: true })
+            } else {
+                v.text(shown, .{ wrap: true })
+            }
+            v.text(okhorapp.state.app_status_line(s), .{ dim: true })
+            v.text("Space commit+learn · 1-6 pick · Backspace grapheme · Ctrl+Backspace word · Ctrl+B Bijoy · Ctrl+G theme · Ctrl+Y export · Ctrl+C quit", .{ dim: true })
+            v.text(s.status.clone(), .{})
+        }
+    }
+}
+
+fn update(mut s: okhorapp.state.App, move msg: Msg) -> tui.Action needs { std.sys.Fs } {
+    match msg {
+        .Pick(i) => okhorapp.state.app_pick(mut s, i)
+        .SetLayout(i) => okhorapp.state.app_set_layout(mut s, i)
+        .ToggleBijoy => okhorapp.state.app_toggle_bijoy(mut s)
+        .ToggleTheme => okhorapp.state.app_toggle_theme(mut s)
+        .CopyExport => copy_export(mut s)
+        .ClearOutput => okhorapp.state.app_clear_output(mut s)
+        .Quit => return .Quit
+    }
+    persist_userdict(mut s)
+    .Redraw
+}
+
+fn on_key(mut s: okhorapp.state.App, ev: terminal.Event, rx: [u8]) -> tui.Action needs { std.sys.Fs } {
+    match ev {
+        terminal.Event.Paste { span } => {
+            let off: u64 = span.off.to_u64()
+            let slen: u64 = span.len.to_u64()
+            if off <= rx.len() && slen <= rx.len() - off && slen > 0 {
+                let text = std.text.from_utf8_lossy(rx[off..off + slen])
+                okhorapp.state.app_type(mut s, text)
+                return .Redraw
+            }
+            .None
+        }
+        terminal.Event.Key { code, mods, kind, .. } => {
+            if kind == terminal.KEY_RELEASE {
+                return .None
+            }
+            if tui.matches_chord(tui.chord('c', terminal.MOD_CTRL), ev)
+                || tui.matches_chord(tui.chord('q', terminal.MOD_CTRL), ev) {
+                return .Quit
+            }
+            if tui.matches_chord(tui.chord('b', terminal.MOD_CTRL), ev) {
+                okhorapp.state.app_toggle_bijoy(mut s)
+                return .Redraw
+            }
+            if tui.matches_chord(tui.chord('g', terminal.MOD_CTRL), ev) {
+                okhorapp.state.app_toggle_theme(mut s)
+                return .Redraw
+            }
+            if tui.matches_chord(tui.chord('t', terminal.MOD_CTRL), ev) {
+                okhorapp.state.app_cycle_layout(mut s)
+                return .Redraw
+            }
+            if tui.matches_chord(tui.chord('u', terminal.MOD_CTRL), ev) {
+                okhorapp.state.app_clear_input(mut s)
+                return .Redraw
+            }
+            if tui.matches_chord(tui.chord('w', terminal.MOD_CTRL), ev) {
+                okhorapp.state.app_backspace_word(mut s)
+                return .Redraw
+            }
+            if tui.matches_chord(tui.chord('y', terminal.MOD_CTRL), ev) {
+                copy_export(mut s)
+                return .Redraw
+            }
+            if code == terminal.KEY_ESCAPE && (mods & tui.engine.KEY_MOD_MASK) == 0 {
+                return .Quit
+            }
+            if code == terminal.KEY_ENTER {
+                okhorapp.state.app_space(mut s)
+                persist_userdict(mut s)
+                return .Redraw
+            }
+            if code == terminal.KEY_BACKSPACE {
+                if (mods & terminal.MOD_CTRL) != 0 {
+                    okhorapp.state.app_backspace_word(mut s)
+                } else {
+                    okhorapp.state.app_backspace(mut s)
+                }
+                return .Redraw
+            }
+            let plain = (mods & (terminal.MOD_CTRL | terminal.MOD_ALT | terminal.MOD_SUPER | terminal.MOD_HYPER | terminal.MOD_META)) == 0
+            if code == 32 && plain {
+                okhorapp.state.app_space(mut s)
+                persist_userdict(mut s)
+                return .Redraw
+            }
+            // Number keys 1-6 pick candidates while a word is
+            // being composed (digits then cannot start a word;
+            // that is the usual IME candidate trade-off).
+            if plain && code >= 49 && code <= 54
+                && okhorapp.state.app_input(s) != ""
+                && !okhorapp.state.app_candidates(s).is_empty() {
+                let idx: u64 = (code - 49).to_u64()
+                okhorapp.state.app_pick(mut s, idx)
+                persist_userdict(mut s)
+                return .Redraw
+            }
+            if plain && code >= 32 && code != 127 && code <= 0x10FFFF
+                && !(code >= 0x80 && code <= 0x9F)
+                && !(code >= 0xD800 && code <= 0xDFFF) {
+                okhorapp.state.app_type(mut s, std.text.from_scalar(code))
+                return .Redraw
+            }
+            .None
+        }
+        _ => .None
+    }
+}
+
+/// `--help` / `--version` text handled before the TUI opens,
+/// so the binary is scriptable and smoke-testable headless.
+priv fn cli_line() -> Option<str> needs { std.sys.Env } {
+    let args = std.os.args()
+    for i in 0..args.len() {
+        if args[i] == "--help" || args[i] == "-h" {
+            return .Some("Okhor App ${okhorapp.state.APP_VERSION} (engine okhor ${okhor.version()})\n\nUsage: okhor-app [--help|--version]\n  With no flag, opens the terminal UI: type English (Avro Phonetic\n  or a fixed layout), Space commits and learns, 1-6 pick a\n  candidate, Ctrl+T layout, Ctrl+B Bijoy, Ctrl+G theme,\n  Ctrl+Y export output, Ctrl+C quit.\n  Learned pairs persist to $$OKHOR_USERDICT (default okhor-userdict.tsv).\n")
+        }
+        if args[i] == "--version" || args[i] == "-V" {
+            return .Some("okhor-app ${okhorapp.state.APP_VERSION}\nengine okhor ${okhor.version()}\n")
+        }
+    }
+    .None
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys } {
+        if cli_line() is .Some(text) {
+            let printed = try { std.sys.Stdio.write_out(text)?; true } catch { std.sys.IoError { .. } => false }
+            return if printed { 0u8 } else { 1u8 }
+        }
+        let state = okhorapp.state.app_new()
+        state.userdict_path = userdict_path()
+        load_userdict(mut state)
+        let config = tui.RunConfig { title: "Okhor" }
+        let rt = tui.Runtime.new<Msg>(96, 28, ui.tokens.Theme.Dark, terminal.caps_from_env(), config)
+        let wake = terminal.WakeChannel.open()
+        defer terminal.WakeChannel.close(move wake)
+        let inbox = std.sync.Channel.new<Msg>(16)
+        defer std.sync.Channel.release(inbox)
+        let status = tui.run(
+            mut rt, mut state, config, wake, inbox,
+            { mut s, mut v => draw(mut s, mut v) },
+            { mut s, move msg => update(mut s, msg) },
+            { mut s, ev, rx => on_key(mut s, ev, rx) },
+        )
+        if status == 0 { 0 } else { 1 }
+    }
+}
+
+test "tui draw shows title composition candidates and status" {
+    let state = okhorapp.state.app_new()
+    let app = tui.TestApp.new<Msg>(96, 28)
+    app.draw { mut v => draw(mut state, mut v) }
+    assert app.contains("অক্ষর")
+    assert app.contains("Okhor")
+    assert app.contains("Avro Phonetic")
+    assert app.contains("213849")
+}
+
+test "tui keys type commit and pick" {
+    provide { std.sys.MemFs } {
+    let state = okhorapp.state.app_new()
+    let act = on_key(mut state, terminal.Event.Key { code: 97u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    assert act is .Redraw
+    assert okhorapp.state.app_input(state) == "a"
+    let _ = on_key(mut state, terminal.Event.Key { code: 109u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    let _ = on_key(mut state, terminal.Event.Key { code: 105u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    assert okhorapp.state.app_composition(state) == "আমি"
+    let _ = on_key(mut state, terminal.Event.Key { code: 49u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    assert state.output == "আমি "
+    let state2 = okhorapp.state.app_new()
+    let _ = on_key(mut state2, terminal.Event.Key { code: 98u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    let _ = on_key(mut state2, terminal.Event.Key { code: 104u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    let _ = on_key(mut state2, terminal.Event.Key { code: 97u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    let _ = on_key(mut state2, terminal.Event.Key { code: 108u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    let _ = on_key(mut state2, terminal.Event.Key { code: 111u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    let _ = on_key(mut state2, terminal.Event.Key { code: 32u32, mods: 0u8, kind: terminal.KEY_PRESS }, b"")
+    assert state2.output == "ভালো "
+    }
+}
+
+test "tui ctrl keys toggle bijoy theme and quit" {
+    provide { std.sys.MemFs } {
+    let state = okhorapp.state.app_new()
+    let act = on_key(mut state, terminal.Event.Key { code: 98u32, mods: terminal.MOD_CTRL, kind: terminal.KEY_PRESS }, b"")
+    assert act is .Redraw
+    assert state.bijoy
+    let app = tui.TestApp.new<Msg>(96, 28)
+    app.draw { mut v => draw(mut state, mut v) }
+    assert app.contains("Bijoy: on")
+    let quit = on_key(mut state, terminal.Event.Key { code: 99u32, mods: terminal.MOD_CTRL, kind: terminal.KEY_PRESS }, b"")
+    assert quit is .Quit
+    }
+}

@@ -1,0 +1,50 @@
+Okhor App — attribution notice
+==============================
+
+The application code in this repository (src/state.blood,
+src/main.blood, tests/) is original work released under the
+MIT License (see LICENSE), Copyright (c) 2026 Mohammad
+Shihab Hossain.
+
+Dependencies
+------------
+1. Okhor engine (Bangla input logic) — Zul-Qarnain/blood-okhor
+   v0.5.0, fetched as a git dependency
+   (Dep { name: "okhor", source: .Git { url:
+   "https://github.com/Zul-Qarnain/blood-okhor.git",
+   tag: "v0.5.0" } }, pinned in package.lock).
+   The engine is an original clean-room Blood implementation
+   (no code copied from Avro Keyboard or OpenBangla
+   Keyboard). Its code is MIT; its bundled data carries
+   source licenses:
+     * upodesh word list — MIT (OpenBangla/upodesh data)
+     * Google Bengali lexicon spelling column — CC BY 4.0
+     * bn_50k word-frequency tiers (weights only) — CC BY-SA 4.0
+     * poriborton Bijoy conversion table — MIT (data reuse)
+     * original Okhor tables — MIT
+   Full texts and provenance: the engine's NOTICE and
+   data/README.md in Zul-Qarnain/blood-okhor (v0.5.0).
+   The 213,849-word dictionary count shown in the app is
+   the engine's union count (okhor.dictionary_count()).
+
+2. Blood first-party UI packages — anomalyco/blood
+   `pkg/tui` (terminal UI, used by src/main.blood),
+   `pkg/terminal` and `pkg/ui/tokens` (direct deps for
+   terminal/events and theme tokens), fetched at the
+   Blood v0.0.27 release tag per package.lock.
+   These are part of the Blood language distribution
+   (MIT, see the Blood repository LICENSE).
+
+Trademarks and names
+--------------------
+"Avro Keyboard", "OpenBangla Keyboard", "Probhat",
+"National"/"Jatiya", "Munir Optima", "Avro Easy", and
+"Bornona" are names of the respective projects/layouts,
+used descriptively to identify the compatible typing
+schemes. No affiliation with or endorsement by OmicronLab
+or the OpenBangla project is implied. "Blood" is the
+Anomaly/Blood language project; this app is an independent
+user of its libraries.
+
+This notice grants no rights in the dependencies beyond
+their own licenses, which govern their use.

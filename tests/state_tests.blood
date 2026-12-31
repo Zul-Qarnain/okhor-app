@@ -1,0 +1,129 @@
+/// Headless tests for the app state logic
+/// (`src/state.blood`): typing -> composition -> candidate
+/// ranking -> pick/space commit -> learning -> persistence
+/// round-trip, layout switching, grapheme-safe backspace,
+/// Bijoy output. No terminal needed.
+namespace okhorapp.tests
+
+test "typing composes bangla live" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut a, "ami")
+    assert okhorapp.state.app_input(a) == "ami"
+    assert okhorapp.state.app_composition(a) == "আমি"
+    let cands = okhorapp.state.app_candidates(a)
+    assert !cands.is_empty()
+    assert cands[0] == "আমি"
+}
+
+test "space commits and learns" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut a, "bhalo")
+    assert okhorapp.state.app_composition(a) == "ভালো"
+    okhorapp.state.app_space(mut a)
+    assert okhorapp.state.app_input(a) == ""
+    assert a.output == "ভালো "
+    assert okhor.userdict_count(a.dict, "bhalo", "ভালো") == 1
+    assert a.learn_dirty
+    // The learned pair now wins for the same typed word.
+    okhorapp.state.app_type(mut a, "bhalo")
+    assert okhorapp.state.app_candidates(a)[0] == "ভালো"
+}
+
+test "candidate pick commits chosen candidate and learns" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut a, "ami")
+    let cands = okhorapp.state.app_candidates(a)
+    assert cands.contains("আমি")
+    okhorapp.state.app_pick(mut a, 0u64)
+    assert a.output == "আমি "
+    assert okhor.userdict_count(a.dict, "ami", "আমি") == 1
+    assert okhorapp.state.app_input(a) == ""
+}
+
+test "learned dictionary TSV round trip" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut a, "dhaka")
+    okhorapp.state.app_space(mut a)
+    okhorapp.state.app_type(mut a, "dhaka")
+    okhorapp.state.app_space(mut a)
+    let text = okhorapp.state.app_export_userdict(a)
+    assert text.contains("dhaka\t")
+    let b = okhorapp.state.app_new()
+    okhorapp.state.app_import_userdict(mut b, text)
+    assert okhor.userdict_len(b.dict) == okhor.userdict_len(a.dict)
+    assert okhorapp.state.app_export_userdict(b) == text
+    assert !b.learn_dirty
+}
+
+test "layouts switch and recompose" {
+    let a = okhorapp.state.app_new()
+    assert a.layout_idx == 0u64
+    okhorapp.state.app_set_layout(mut a, 1u64)
+    assert okhor.session_layout(a.sess) == "probhat"
+    okhorapp.state.app_type(mut a, "vmi")
+    assert okhorapp.state.app_composition(a) == "আমি"
+    okhorapp.state.app_cycle_layout(mut a)
+    assert okhor.session_layout(a.sess) == "national"
+    okhorapp.state.app_set_layout(mut a, 99u64)
+    assert okhor.session_layout(a.sess) == "national"
+    assert okhorapp.state.layout_ids().len() == 6u64
+    assert okhorapp.state.layout_labels()[0] == "Avro Phonetic"
+    assert okhorapp.state.layout_labels()[5] == "Bornona"
+}
+
+test "backspace is grapheme safe and word backspace works" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut a, "kkh")
+    assert okhorapp.state.app_composition(a) == "ক্ষ"
+    okhorapp.state.app_backspace(mut a)
+    assert okhorapp.state.app_input(a) == "kk"
+    assert okhorapp.state.app_composition(a) == "ক্ক"
+    okhorapp.state.app_type(mut a, " ami")
+    okhorapp.state.app_backspace_word(mut a)
+    assert okhorapp.state.app_input(a) == "kk "
+    // Empty composition: backspace eats the output grapheme.
+    let b = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut b, "ami")
+    okhorapp.state.app_space(mut b)
+    assert b.output == "আমি "
+    okhorapp.state.app_backspace(mut b)
+    assert b.output == "আমি"
+    okhorapp.state.app_backspace_word(mut b)
+    assert b.output == ""
+}
+
+test "bijoy toggle converts output and copy text" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut a, "bangla amar")
+    okhorapp.state.app_space(mut a)
+    assert okhorapp.state.app_display_output(a) == "বাংলা আমার "
+    okhorapp.state.app_toggle_bijoy(mut a)
+    assert a.bijoy
+    assert okhorapp.state.app_copy_text(a) == okhor.unicode_to_bijoy("বাংলা আমার ")
+    assert okhorapp.state.app_copy_text(a) != "বাংলা আমার "
+    okhorapp.state.app_toggle_bijoy(mut a)
+    assert !a.bijoy
+    assert okhorapp.state.app_copy_text(a) == "বাংলা আমার "
+}
+
+test "theme default dark, clear operations, status line" {
+    let a = okhorapp.state.app_new()
+    assert a.dark
+    okhorapp.state.app_toggle_theme(mut a)
+    assert !a.dark
+    okhorapp.state.app_toggle_theme(mut a)
+    assert a.dark
+    okhorapp.state.app_type(mut a, "ami")
+    okhorapp.state.app_space(mut a)
+    okhorapp.state.app_type(mut a, "bhalo")
+    okhorapp.state.app_clear_input(mut a)
+    assert okhorapp.state.app_input(a) == ""
+    assert a.output == "আমি "
+    okhorapp.state.app_clear_output(mut a)
+    assert a.output == ""
+    let line = okhorapp.state.app_status_line(a)
+    assert line.contains("Okhor App 0.1.0")
+    assert line.contains("engine 0.5.0")
+    assert line.contains("dictionary")
+    assert line.contains("Avro Phonetic")
+}

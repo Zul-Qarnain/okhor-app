@@ -1,0 +1,230 @@
+/// Okhor App state: pure typing logic over the okhor engine,
+/// with no terminal/GUI dependency, so it is unit-testable
+/// headless. The TUI front end (src/main.blood) is a thin
+/// shell: keys become `app_*` calls, `draw` renders the
+/// getters below.
+///
+/// Typing model: raw keystrokes accumulate in an engine
+/// `Session`; the live composition is shown as the user
+/// types. Space (or Enter) commits the word and learns the
+/// typed->committed pair into the user dictionary
+/// (`session_commit_learn`); a candidate pick does the same
+/// for the chosen candidate. Learned pairs persist as TSV
+/// (`userdict_export`/`userdict_import`); the front end owns
+/// the file path and writes the export after a learn.
+namespace okhorapp.state
+
+/// Application version (the app, not the engine library).
+pub const APP_VERSION: str = "0.1.0"
+
+/// Fixed layout names understood by the engine session API,
+/// in switcher order: Avro Phonetic first, then the five
+/// fixed layouts.
+pub fn layout_ids() -> Vec<str> {
+    ["phonetic", "probhat", "national", "munir-optima", "avro-easy", "bornona"]
+}
+
+/// Human labels for `layout_ids`, same order.
+pub fn layout_labels() -> Vec<str> {
+    ["Avro Phonetic", "Probhat", "National", "Munir Optima", "Avro Easy", "Bornona"]
+}
+
+/// Whole app state: the engine session being composed, the
+/// learned user dictionary, committed output text, and the
+/// display toggles (Bijoy output, dark theme).
+pub struct App {
+    pub sess: okhor.Session
+    pub dict: okhor.UserDict
+    pub output: str
+    pub layout_idx: u64
+    pub bijoy: bool
+    pub dark: bool
+    pub learn_dirty: bool
+    pub status: str
+    pub userdict_path: str
+}
+
+/// A fresh app in Avro Phonetic mode, dark theme, Unicode
+/// output, empty composition and output.
+pub fn app_new() -> App {
+    App {
+        sess: okhor.session_new()
+        dict: okhor.userdict_new()
+        output: ""
+        layout_idx: 0u64
+        bijoy: false
+        dark: true
+        learn_dirty: false
+        status: "type English, space commits"
+        userdict_path: "okhor-userdict.tsv"
+    }
+}
+
+/// The raw keystrokes of the word being composed.
+pub fn app_input(a: App) -> str {
+    okhor.session_input(a.sess)
+}
+
+/// The live Bangla composition of the word being typed.
+pub fn app_composition(a: App) -> str {
+    okhor.session_composition(a.sess)
+}
+
+/// Ranked candidates for the word being typed, learned
+/// pairs included, best first.
+pub fn app_candidates(a: App) -> Vec<str> {
+    okhor.session_candidates_with(a.sess, a.dict)
+}
+
+/// Committed output, converted to Bijoy when the Bijoy
+/// toggle is on (`unicode_to_bijoy`), else as-is.
+pub fn app_display_output(a: App) -> str {
+    if a.bijoy { okhor.unicode_to_bijoy(a.output) } else { a.output.clone() }
+}
+
+/// Text for copy/export: the committed output, Bijoy-encoded
+/// when the Bijoy toggle is on.
+pub fn app_copy_text(a: App) -> str {
+    app_display_output(a)
+}
+
+/// Feed one typed key (or a short string) into the session.
+pub fn app_type(mut a: App, key: str) {
+    let _ = okhor.session_feed(mut a.sess, key)
+}
+
+/// Commit the current word (space/Enter in the front end):
+/// learns typed->chosen into the user dictionary, appends
+/// the committed text plus one space to the output, and
+/// marks the dictionary dirty for persistence. With an
+/// empty composition this just appends one space.
+pub fn app_space(mut a: App) {
+    if okhor.session_input(a.sess) == "" {
+        a.output.push(" ")
+        return
+    }
+    let before = okhor.userdict_len(a.dict)
+    let committed = okhor.session_commit_learn(mut a.sess, mut a.dict, 0u64)
+    if okhor.userdict_len(a.dict) != before {
+        a.learn_dirty = true
+    }
+    a.output.push(committed)
+    a.output.push(" ")
+    a.status = "committed: ${committed}"
+}
+
+/// Pick candidate `index` (0-based): commits it, learns the
+/// pair, appends it plus one space to the output. Out of
+/// range picks commit the plain composition (engine rule).
+pub fn app_pick(mut a: App, index: u64) {
+    if okhor.session_input(a.sess) == "" {
+        return
+    }
+    let before = okhor.userdict_len(a.dict)
+    let committed = okhor.session_commit_learn(mut a.sess, mut a.dict, index)
+    if okhor.userdict_len(a.dict) != before {
+        a.learn_dirty = true
+    }
+    a.output.push(committed)
+    a.output.push(" ")
+    a.status = "picked candidate ${index + 1u64}: ${committed}"
+}
+
+/// Backspace: delete the last grapheme cluster of the raw
+/// input (never half a conjunct/kar cluster); with an empty
+/// composition, delete the last grapheme of the output.
+pub fn app_backspace(mut a: App) {
+    if okhor.session_input(a.sess) != "" {
+        let _ = okhor.session_backspace(mut a.sess)
+    } else {
+        a.output = okhor.drop_last_grapheme(a.output)
+    }
+}
+
+/// Word backspace: delete the whole word being typed; with
+/// an empty composition, delete the last output word.
+pub fn app_backspace_word(mut a: App) {
+    if okhor.session_input(a.sess) != "" {
+        let _ = okhor.session_backspace_word(mut a.sess)
+        return
+    }
+    let text = a.output.clone()
+    let end: u64 = 0
+    while end < text.len() {
+        end = end + 1
+    }
+    while end > 0 && text.byte(end - 1) == 32 {
+        end = end - 1
+    }
+    let cut: u64 = end
+    while cut > 0 && text.byte(cut - 1) != 32 {
+        cut = cut - 1
+    }
+    a.output = text[0..cut].clone()
+}
+
+/// Switch the active layout by index into `layout_ids`
+/// (out of range is ignored). The raw input is kept and
+/// recomposed in the new layout (engine session rule).
+pub fn app_set_layout(mut a: App, index: u64) {
+    let ids = layout_ids()
+    if index >= ids.len() {
+        return
+    }
+    a.layout_idx = index
+    okhor.session_set_layout(mut a.sess, ids[index].clone())
+    a.status = "layout: ${layout_labels()[index]}"
+}
+
+/// Advance to the next layout, wrapping after the last.
+pub fn app_cycle_layout(mut a: App) {
+    let next = a.layout_idx + 1u64
+    if next >= layout_ids().len() {
+        app_set_layout(mut a, 0u64)
+    } else {
+        app_set_layout(mut a, next)
+    }
+}
+
+/// Toggle Bijoy output/copy encoding on or off.
+pub fn app_toggle_bijoy(mut a: App) {
+    a.bijoy = !a.bijoy
+    a.status = if a.bijoy { "output: Bijoy" } else { "output: Unicode" }
+}
+
+/// Toggle the dark/light theme (dark is the default).
+pub fn app_toggle_theme(mut a: App) {
+    a.dark = !a.dark
+    a.status = if a.dark { "theme: dark" } else { "theme: light" }
+}
+
+/// Clear the committed output (the composition is kept).
+pub fn app_clear_output(mut a: App) {
+    a.output = ""
+    a.status = "output cleared"
+}
+
+/// Clear the word being composed, keeping the output.
+pub fn app_clear_input(mut a: App) {
+    okhor.session_reset(mut a.sess)
+}
+
+/// Load learned pairs from TSV text (`userdict_export`
+/// format: `typed<TAB>bangla<TAB>count` per line), replacing
+/// the current dictionary. Malformed lines are skipped by
+/// the engine importer.
+pub fn app_import_userdict(mut a: App, text: str) {
+    a.dict = okhor.userdict_import(text)
+    a.learn_dirty = false
+}
+
+/// The learned dictionary as TSV text, for persistence.
+pub fn app_export_userdict(a: App) -> str {
+    okhor.userdict_export(a.dict)
+}
+
+/// One-line status: app + engine versions, dictionary size,
+/// learned-pair count, active layout and output encoding.
+pub fn app_status_line(a: App) -> str {
+    "Okhor App ${APP_VERSION} · engine ${okhor.version()} · dictionary ${okhor.dictionary_count()} words · learned ${okhor.userdict_len(a.dict)} · ${layout_labels()[a.layout_idx]}${if a.bijoy { " · Bijoy" } else { "" }}"
+}

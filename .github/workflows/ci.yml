@@ -1,0 +1,24 @@
+name: CI
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: blood check
+      - run: blood lint
+      - run: blood test
+      # The interactive TUI is never run in CI (no tty/GPU);
+      # draw/key handling is covered headless by the
+      # tui.TestApp tests in src/main.blood. What CI can run
+      # for real: build the binary and smoke its CLI flags.
+      - run: blood build okhorapp.main -o okhor-app && ./okhor-app --help && ./okhor-app --version
