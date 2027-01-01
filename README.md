@@ -136,7 +136,7 @@ Files the shells write: per-user learned dictionary
 the terminal app only, `okhor-userdict.tsv` /
 `okhor-output.txt` in the working directory.
 
-## Honest limits (v0.2.1)
+## Honest limits (v0.2.2)
 
 - Number keys 1–9 pick candidates while composing, so a word
   cannot *start* with those digits (the usual IME trade-off).

@@ -16,13 +16,13 @@ class OkhorIMKController: IMKInputController {
     var layoutIdx = 0
     let candidateWindow: IMKCandidates?
 
-    override init(server: IMKServer!, delegate: Any!, client: IMKTextInput!) {
-        candidateWindow = IMKCandidates(server: server, panelType: .scrollingGrid)
+    override init(server: IMKServer!, delegate: Any!, client: Any!) {
+        candidateWindow = IMKCandidates(server: server, panelType: kIMKScrollingGridCandidatePanel)
         super.init(server: server, delegate: delegate, client: client)
     }
 
     // IMKCandidates data source: the candidate window asks the
-    // controller for the current candidates (updateCandidates).
+    // controller for the current candidates (candidates_).
     override func candidates(_ sender: Any!) -> [Any]! {
         return engine.candidates().map { NSAttributedString(string: $0) }
     }
@@ -133,8 +133,8 @@ class OkhorIMKController: IMKInputController {
         let cands = engine.candidates()
         if cands.count >= 2, let cw = candidateWindow {
             cw.setCandidateData(cands.map { NSAttributedString(string: $0) })
-            cw.updateCandidates()
-            cw.show(.below)
+            cw.update()
+            cw.show(kIMKLocateCandidatesBelowHint)
         } else {
             candidateWindow?.hide()
         }

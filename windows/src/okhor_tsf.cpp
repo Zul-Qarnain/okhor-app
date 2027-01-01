@@ -310,8 +310,8 @@ public:
     // system candidate UI queries count/string/selection and
     // paging through these; GetUpdatedFlags reports what
     // changed since the last query (TF_CLUIE_* flags).
-    DWORD updatedFlags = TF_CLUIE_COUNTCHANGED | TF_CLUIE_SELECTIONCHANGED |
-                         TF_CLUIE_STRINGCHANGED;
+    DWORD updatedFlags = TF_CLUIE_COUNT | TF_CLUIE_SELECTION |
+                         TF_CLUIE_STRING;
     ITfDocumentMgr *docMgr = nullptr;
     UINT currentPage = 0;
 
@@ -321,16 +321,16 @@ public:
         cands = newCands;
         selected = 0;
         currentPage = 0;
-        updatedFlags |= TF_CLUIE_COUNTCHANGED | TF_CLUIE_SELECTIONCHANGED |
-                        TF_CLUIE_STRINGCHANGED | TF_CLUIE_PAGEINDEXCHANGED |
-                        TF_CLUIE_CURRENTPAGECHANGED;
+        updatedFlags |= TF_CLUIE_COUNT | TF_CLUIE_SELECTION |
+                        TF_CLUIE_STRING | TF_CLUIE_PAGEINDEX |
+                        TF_CLUIE_CURRENTPAGE;
     }
     void SetDocMgr(ITfDocumentMgr *dim) {
         if (dim == docMgr) return;
         if (docMgr) docMgr->Release();
         docMgr = dim;
         if (docMgr) docMgr->AddRef();
-        updatedFlags |= TF_CLUIE_DOCUMENTMGRCHANGED;
+        updatedFlags |= TF_CLUIE_DOCUMENTMGR;
     }
     UINT PageCount(UINT uPageSize) const {
         return cands.empty() ? 0
@@ -384,7 +384,7 @@ public:
         for (UINT i = 0; i < pages; i++)
             if (puPageIdx[i] <= selected) page = i;
         currentPage = page;
-        updatedFlags |= TF_CLUIE_PAGEINDEXCHANGED | TF_CLUIE_CURRENTPAGECHANGED;
+        updatedFlags |= TF_CLUIE_PAGEINDEX | TF_CLUIE_CURRENTPAGE;
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE GetCurrentPage(UINT *puPage) override {

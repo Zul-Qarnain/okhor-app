@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.2.2] — 2027-01-01
+
+Second CI fix release: the Windows (MSVC) and macOS (swiftc)
+jobs still failed to compile the v0.2.1 shells while Linux
+was green (CI run 53142922368). No behaviour change, no
+feature removal — only corrections to names/signatures that
+do not exist in the real SDKs.
+
+- Windows TSF (`windows/src/okhor_tsf.cpp`): the
+  `ITfCandidateListUIElement::GetUpdatedFlags` bits in
+  `msctf.h` are `TF_CLUIE_COUNT`, `TF_CLUIE_SELECTION`,
+  `TF_CLUIE_STRING`, `TF_CLUIE_PAGEINDEX`,
+  `TF_CLUIE_CURRENTPAGE` and `TF_CLUIE_DOCUMENTMGR` — there
+  is no `*CHANGED` suffix in the Windows SDK (MSVC:
+  C2065 undeclared identifier). Renamed all uses.
+- macOS IMK (`macos/Sources/OkhorInputController.swift`):
+  - `IMKInputController`'s designated initializer is
+    `init(server:delegate:client:)` with the client typed
+    `Any!` (`init!(server: IMKServer!, delegate: Any!, client: Any!)`
+    in the SDK), so typing it `IMKTextInput!` failed to
+    override. Changed to `Any!`.
+  - `IMKCandidatePanelType` is a plain `Int` typealias with
+    `kIMK*` constants, not a Swift enum: scrolling grid is
+    `kIMKScrollingGridCandidatePanel`, not `.scrollingGrid`.
+  - `IMKCandidates.updateCandidates()` was renamed to
+    `update()` (Swift 3+).
+  - `IMKCandidatesLocationHint` likewise has no `.below`
+    case; the below hint is `kIMKLocateCandidatesBelowHint`.
+
 ## [0.2.1] — 2026-12-31
 
 CI fix release: the Windows (MSVC) and macOS (swiftc) jobs
