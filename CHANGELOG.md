@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.4.0] — 2027-01-01
+
+Mobile keyboards: Okhor comes to Android as a downloadable
+APK, and gains an iOS keyboard extension (source build —
+no IPA yet, honestly). Desktop shells, engine and terminal
+app are unchanged.
+
+- Android (`android/`, merged from Mistral Vibe's
+  `android-keyboard` branch, based on v0.2.1): Kotlin IME
+  service, QWERTY board, candidate bar, layout switch,
+  grapheme-safe backspace. The real engine runs natively —
+  Blood `android-arm64` cdylib + a small JNI wrapper over
+  the same C ABI — with a labelled, intentionally small
+  Kotlin fallback transliterator when the native library
+  cannot load (basics only, not the full dictionary; see
+  `ANDROID-REPORT.md` for the recorded limits).
+  - CI: new `android` job (JDK 17, SDK 34, NDK
+    27.0.12077973, Blood ARM64 build, `testDebugUnitTest
+    assembleDebug`, APK artifact). Conflicts with the
+    v0.3.0 workflows resolved in favour of the v0.3.0
+    packaging scripts + SHA256SUMS.
+  - Release: `okhor-android-arm64-v0.4.0.apk` attached.
+    It is a **debug-signed** build — no release keystore
+    secrets are configured, so there is no signed-release
+    job to fail. Android should be optional in the release
+    aggregate until a keystore exists.
+- iOS (`ios/`): containing app + `UIInputViewController`
+  keyboard extension (QWERTY, candidate bar, marked-text
+  composition, six-layout cycle). XcodeGen `project.yml`
+  (generated `.xcodeproj` is gitignored). The engine is
+  statically linked via the Blood C ABI — Blood 0.0.27
+  supports `aarch64-apple-ios` and
+  `aarch64-apple-ios-simulator` (proven here by its
+  "no iOS SDK found" errors on this Linux VPS) — behind
+  an `OkhorEngine` protocol, so a future pure-Swift engine
+  can swap in without touching the view controller; until
+  then a labelled literal-QWERTY fallback covers a failed
+  native start.
+  - CI: new `ios` job on `macos-latest` — Blood simulator
+    staticlib + XcodeGen + `xcodebuild` simulator build,
+    no signing.
+  - **No IPA is published and none is attached to
+    releases:** iOS distribution signing needs a paid
+    Apple Developer membership. `ios/README.md` and the
+    download page say this plainly; a Mac can build from
+    source today.
+- Download page (`docs/index.html`): Android card with a
+  working `.apk` button (links the `v0.4.0` asset), iOS
+  card with the honest no-IPA note, Android + iOS install
+  steps; all links bumped to v0.4.0.
+- Version bumped to 0.4.0 in `package.blood`,
+  `src/state.blood`, `macos/Info.plist`, `linux/okhor.xml`,
+  `android/app/build.gradle.kts` (versionCode 4), and the
+  packaging defaults.
+
 ## [0.3.0] — 2027-01-01
 
 Okhor becomes a downloadable app: on each `v*` tag,

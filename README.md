@@ -4,7 +4,9 @@ Okhor is a **real system keyboard** for Bangla: type English
 (Avro Phonetic by default — also Probhat, National, Munir
 Optima, Avro Easy, Bornona layouts) and read live Bangla
 composition with ranked candidates, in **every app**, on
-**Linux (IBus), Windows (TSF) and macOS (InputMethodKit)**.
+**Linux (IBus), Windows (TSF), macOS (InputMethodKit),
+Android (IME service) and iOS (keyboard extension,
+source build — see `ios/README.md`)**.
 
 All three platform shells drive one shared engine — the
 [Okhor engine](https://github.com/Zul-Qarnain/blood-okhor)
@@ -21,9 +23,11 @@ still included and working.
 
 | Your system | Download | Install |
 | --- | --- | --- |
-| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.3.0.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.3.0_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
-| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.3.0.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
-| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.3.0.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
+| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.4.0.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.4.0_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
+| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.4.0.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
+| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.4.0.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
+| 🤖 Android | [.apk](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.4.0.apk) | Sideload the APK (Android 9+, ARM64), then enable **Okhor Bangla** in Settings → Languages & input → On-screen keyboard. Debug-signed build for now |
+| 🍎 iOS | — no IPA — | **No download yet, honestly:** iOS keyboards need a signed build and distribution signing needs a paid Apple Developer membership. Build from source on a Mac — see `ios/README.md` |
 
 Each download is self-contained (engine + installer + README
 inside) — see `packaging/README.md` for how artifacts are
@@ -94,6 +98,41 @@ Sources (+ → Bangla). Keys mirror the other platforms;
 **Ctrl+Option+T** cycles layout; candidates appear in the
 IMK candidate window. If it doesn't appear, log out/in.
 
+### Android (IME service)
+
+```sh
+blood pkg fetch
+mkdir -p android/app/src/main/jniLibs/arm64-v8a
+blood build . --target android-arm64 --emit cdylib \
+  --emit-header bridge/okhor_abi.h \
+  -o android/app/src/main/jniLibs/arm64-v8a/libokhor.so
+gradle -p android testDebugUnitTest assembleDebug
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Enable **Okhor Bangla** in Settings → Languages & input →
+On-screen keyboard. ARM64 only, Android 9+. If the native
+library cannot load, a small labelled Kotlin fallback
+transliterators kicks in (`Kotlin fallback` in the status
+row) — it covers basics only, not the full dictionary; see
+`ANDROID-REPORT.md`.
+
+### iOS (keyboard extension, source build)
+
+```sh
+blood pkg fetch
+sh ios/build-bridge.sh simulator   # or: device
+brew install xcodegen              # macOS
+cd ios && xcodegen generate
+xcodebuild -project ios/Okhor.xcodeproj -scheme OkhorApp \
+  -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+No IPA is published: distribution signing needs a paid
+Apple Developer membership — see `ios/README.md` for the
+honest details and limits.
+
 ### Terminal app (still works)
 
 ```sh
@@ -116,6 +155,8 @@ without opening the UI. Learned pairs persist to
 | Linux IBus | engine + component + installer | ✅ headless engine-core unit tests; installer run to a temp prefix; component XML valid | ⚠️ **not run under `ibus-daemon`** (none on the build VPS); needs a real desktop run |
 | Windows TSF | ✅ cross-compiled (MinGW) here; MSVC in CI | ✅ DLL exports verified (`DllRegisterServer` etc.) | ⚠️ **not run on Windows**; candidate-window branch compiles only under MSVC (GitHub Actions) |
 | macOS IMK | swiftc in CI (`macos-latest`) | ❌ no swiftc/Mach-O toolchain on the Linux VPS | ⚠️ **not run on macOS**; build proved only by CI |
+| Android IME | Gradle + Blood ARM64 cdylib in CI (`android` job) | JVM unit tests in CI; ❌ no device/emulator here | ⚠️ **not run on a device**; debug-signed release APK (no keystore configured yet); Kotlin fallback is basics-only |
+| iOS extension | XcodeGen + Blood iOS staticlib + xcodebuild simulator in CI (`ios` job) | ❌ no macOS/Xcode on the Linux VPS | ⚠️ compile/link proved by CI only; **no IPA** without a paid Apple Developer membership |
 | Terminal app | ✅ | ✅ `blood check/lint/test` green, binary smoke | — |
 
 ## Fonts
@@ -143,14 +184,14 @@ runners. Architecture notes and limits: see
 `SYSTEM-KEYBOARD-REPORT.md` in the release bundle / repo
 history, and `bridge/okhor_abi.h` for the ABI contract.
 
-Files the shells write: per-user learned dictionary
+Files the shells write: per-user learned dictionary (Android: the app's private storage; iOS: the extension's own container — see `ios/README.md`)
 (Linux `~/.local/share/okhor/userdict.tsv`, Windows
 `%LOCALAPPDATA%\Okhor\userdict.tsv`, macOS
 `~/Library/Application Support/Okhor/userdict.tsv`) and, for
 the terminal app only, `okhor-userdict.tsv` /
 `okhor-output.txt` in the working directory.
 
-## Honest limits (v0.3.0)
+## Honest limits (v0.4.0)
 
 - Number keys 1–9 pick candidates while composing, so a word
   cannot *start* with those digits (the usual IME trade-off).
@@ -160,6 +201,13 @@ the terminal app only, `okhor-userdict.tsv` /
   fallback is composition + digit picks) and nothing has run
   on Windows yet.
 - macOS: code-complete and CI-built, not yet run on a Mac.
+- Android: ARM64 only, debug-signed APK (a stable release
+  keystore is not configured yet), not yet run on a device;
+  the Kotlin fallback transliterator is intentionally small
+  and does not match the full engine/dictionary.
+- iOS: CI simulator build only, not run on a device, and
+  **no IPA download** — needs a paid Apple Developer
+  membership for distribution signing.
 - No layout-file import in the shells yet (engine supports
   it; shells expose the six fixed layouts).
 

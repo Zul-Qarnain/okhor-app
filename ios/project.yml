@@ -1,0 +1,82 @@
+# XcodeGen spec for the Okhor iOS app + keyboard extension.
+# Generate the .xcodeproj with:  xcodegen generate --spec project.yml
+# (the generated project is gitignored; this file is the source).
+#
+# Targets:
+#   OkhorApp       – containing app (UIKit/SwiftUI shell that
+#                    explains how to enable the keyboard; iOS
+#                    requires a host app for a custom keyboard)
+#   OkhorKeyboard  – UIInputViewController extension (QWERTY +
+#                    candidate bar, marked-text composition)
+#
+# The engine is the Blood C ABI bridge, statically linked:
+# run ios/build-bridge.sh first (builds lib/libokhor_ios.a for
+# the simulator by default, or for device with `device`).
+name: Okhor
+options:
+  bundleIdPrefix: com.okhor
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "4"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  OkhorApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    infoPlist:
+      CFBundleDisplayName: Okhor
+      CFBundleName: Okhor
+      UILaunchStoryboardName: ""
+      UIApplicationSceneManifest:
+        UIApplicationSupportsMultipleScenes: true
+    dependencies:
+      - target: OkhorKeyboard
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.okhor.app
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+  OkhorKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+    infoPlist:
+      CFBundleDisplayName: Okhor Bangla
+      CFBundleName: OkhorKeyboard
+      NSExtension:
+        NSExtensionAttributes:
+          IsASCIICapable: false
+          PrimaryLanguage: bn
+        NSExtensionPointIdentifier: com.apple.keyboard-service
+        NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.okhor.app.keyboard
+        # Static Blood bridge (ios/build-bridge.sh output) +
+        # its generated C header, imported via OkhorBridge.h.
+        LIBRARY_SEARCH_PATHS: $(inherited) "$(SRCROOT)/lib"
+        OTHER_LDFLAGS: $(inherited) -lokhor_ios
+        SWIFT_OBJC_BRIDGING_HEADER: "Keyboard/OkhorBridge.h"
+        # The extension uses no network and must not need
+        # Full Access; keep the capability surface minimal.
+        INFOPLIST_KEY_NSAppTransportSecurity: ""
+schemes:
+  OkhorApp:
+    build:
+      targets:
+        OkhorApp: all
+        OkhorKeyboard: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    archive:
+      config: Release

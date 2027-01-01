@@ -4,7 +4,7 @@
 #   okhor-app                   (optional terminal binary)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
-#   packaging/package-linux.sh [v0.3.0] [outdir=dist]
+#   packaging/package-linux.sh [v0.4.0] [outdir=dist]
 #
 # Outputs in <outdir>:
 #   okhor-linux-x86_64-<tag>/...            staged tarball tree
@@ -12,7 +12,7 @@
 #   okhor-linux-x86_64_<ver>_amd64.deb      system-wide .deb
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.3.0}"
+TAG="${1:-v0.4.0}"
 VER="${TAG#v}"
 OUT="${2:-dist}"
 

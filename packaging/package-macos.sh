@@ -2,13 +2,13 @@
 # Build the macOS download zip from the built bundle:
 #   build/OkhorInputMethod.app   (macos/build-macos.sh output)
 #
-#   packaging/package-macos.sh [v0.3.0] [outdir=dist]
+#   packaging/package-macos.sh [v0.4.0] [outdir=dist]
 #
 # Output: <outdir>/okhor-macos-<tag>.zip containing
 # OkhorInputMethod.app + install.sh/uninstall.sh + README.txt.
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.3.0}"
+TAG="${1:-v0.4.0}"
 OUT="${2:-dist}"
 APP="build/OkhorInputMethod.app"
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Okhor অক্ষর — Bangla keyboard for Linux, Windows &amp; macOS</title>
+<title>Okhor অক্ষর — Bangla keyboard for Linux, Windows, macOS &amp; Android</title>
 <meta name="description" content="Okhor is a free, open-source Bangla keyboard. Type English (Avro Phonetic) and read Bangla in every app — Linux, Windows and macOS. Download and install in a minute.">
 <style>
   :root{
@@ -101,7 +101,7 @@
     <h1><span class="bn" lang="bn">অক্ষর</span> Okhor</h1>
     <p class="lead">A free Bangla keyboard for every app on your computer.
       Type English, read Bangla — just like Avro, but free and open source,
-      for Linux, Windows and macOS.</p>
+      for Linux, Windows, macOS and Android.</p>
     <p class="bn-line" lang="bn">ইংরেজিতে টাইপ করুন, বাংলায় পড়ুন — সব অ্যাপে।</p>
 
     <div class="demo">
@@ -118,15 +118,15 @@
     <h2>Download Okhor</h2>
     <p class="sub">Pick your system. Every download is self-contained —
       extract it, run the installer inside, no building from source, no account.
-      <span class="ver">Latest version: <strong>v0.3.0</strong> ·
+      <span class="ver">Latest version: <strong>v0.4.0</strong> ·
       <a href="https://github.com/Zul-Qarnain/okhor-app/releases">all versions</a> ·
       <a href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></span></p>
     <div class="cards">
       <div class="dcard">
         <h3>🐧 Linux</h3>
         <div class="os">IBus input method · Ubuntu / GNOME / KDE &amp; more</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.3.0.tar.gz">⬇ Download .tar.gz</a>
-        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.3.0_amd64.deb">.deb</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.4.0.tar.gz">⬇ Download .tar.gz</a>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.4.0_amd64.deb">.deb</a>
         <ul>
           <li>Tarball: <code>./install.sh</code> — installs for your user, nothing to compile</li>
           <li>Or the <code>.deb</code> for a system-wide install (<code>sudo apt install ./okhor-*.deb</code>)</li>
@@ -137,7 +137,7 @@
       <div class="dcard">
         <h3>🪟 Windows</h3>
         <div class="os">TSF text service · Windows 10/11, 64-bit</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.3.0.zip">⬇ Download .zip</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.4.0.zip">⬇ Download .zip</a>
         <ul>
           <li>Extract, then run <code>register-okhor.cmd</code> from an elevated Command Prompt</li>
           <li>Both DLLs and an uninstaller script are inside</li>
@@ -147,11 +147,31 @@
       <div class="dcard">
         <h3>🍎 macOS</h3>
         <div class="os">InputMethodKit bundle · Apple silicon &amp; Intel</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.3.0.zip">⬇ Download .zip</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.4.0.zip">⬇ Download .zip</a>
         <ul>
           <li>Extract, then run <code>sh install.sh</code> in Terminal</li>
           <li>Add “Okhor Bangla” in System Settings → Keyboard → Input Sources</li>
           <li>Ad-hoc signed (not notarized) — allow it in Privacy &amp; Security if Gatekeeper asks</li>
+        </ul>
+      </div>
+      <div class="dcard">
+        <h3>🤖 Android</h3>
+        <div class="os">On-screen keyboard · Android 9+ (ARM64 phones)</div>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.4.0.apk">⬇ Download .apk</a>
+        <ul>
+          <li>New in v0.4.0: full Avro Phonetic engine (native ARM64 library), candidate bar, word learning</li>
+          <li>Sideload: allow “install from this source”, install, then enable under Settings → Languages &amp; input → On-screen keyboard</li>
+          <li>Debug-signed build for now — Android may warn once; verify with SHA256SUMS.txt</li>
+        </ul>
+      </div>
+      <div class="dcard">
+        <h3>🍎 iPhone / iPad (iOS)</h3>
+        <div class="os">Keyboard extension · source build only for now</div>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/tree/main/ios">ios/ source on GitHub</a>
+        <ul>
+          <li><strong>No IPA download yet — honestly:</strong> installing an iOS keyboard needs a signed build, and signing for distribution requires a paid Apple Developer membership which this project does not have yet</li>
+          <li>A Mac with Xcode can build it from source today (see <code>ios/README.md</code>); CI proves the simulator build on every push</li>
+          <li>When a developer account exists, this card becomes a real download button</li>
         </ul>
       </div>
     </div>
@@ -164,7 +184,7 @@
 
     <h3>🐧 Linux (tarball)</h3>
     <div class="steps"><ol>
-      <li>Extract the tarball anywhere, e.g. <code>tar -xzf okhor-linux-x86_64-v0.3.0.tar.gz</code>, and open a terminal in the folder.</li>
+      <li>Extract the tarball anywhere, e.g. <code>tar -xzf okhor-linux-x86_64-v0.4.0.tar.gz</code>, and open a terminal in the folder.</li>
       <li>Run <code>./install.sh</code>.</li>
       <li><strong>GNOME:</strong> Settings → Keyboard → Input Sources → <strong>+</strong> → Bangla → <strong>Okhor Bangla</strong>. (KDE/other: IBus settings → add “Okhor Bangla”.)</li>
       <li>Switch to Okhor Bangla (Super+Space on GNOME). Type <code>ami</code> — you should see <span lang="bn">আমি</span> compose as you type.</li>
@@ -178,7 +198,7 @@
 
     <h3>🐧 Linux (.deb)</h3>
     <div class="steps"><ol>
-      <li><code>sudo apt install ./okhor-linux-x86_64_0.3.0_amd64.deb</code></li>
+      <li><code>sudo apt install ./okhor-linux-x86_64_0.4.0_amd64.deb</code></li>
       <li>Add “Okhor Bangla” as above. Remove any time with <code>sudo apt remove okhor-app</code>.</li>
     </ol></div>
 
@@ -211,15 +231,36 @@
       then the menu-bar input icon switched to Okhor while typing.</div>
     </div>
 
+    <h3>🤖 Android (.apk)</h3>
+    <div class="steps"><ol>
+      <li>Download <code>okhor-android-arm64-v0.4.0.apk</code> on the phone and allow installs from your browser/files app when Android asks.</li>
+      <li>Install it. There is no launcher icon — it is a keyboard only.</li>
+      <li>Settings → Languages &amp; input → On-screen keyboard → <strong>Okhor Bangla</strong> → enable. Then long-press the space/global key (or use the keyboard switcher) to select it.</li>
+      <li>Type <code>ami</code> — <span lang="bn">আমি</span> composes live with candidates. Tap one, or press Space, to commit and teach it your word.</li>
+    </ol></div>
+    <div class="shot" role="img" aria-label="Screenshot placeholder: Android on-screen keyboard settings with Okhor Bangla enabled">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Screenshot placeholder — replacing with a real capture soon</div>
+      <div class="body"><div class="big">Settings → Languages &amp; input → On-screen keyboard</div>
+      “Okhor Bangla” listed and switched on; your default keyboard picker then offers it.</div>
+    </div>
+
+    <h3>🍎 iPhone / iPad (iOS — source build)</h3>
+    <div class="steps"><ol>
+      <li><strong>Honest note:</strong> no IPA is published — iOS keyboards must be signed, and distribution signing needs a paid Apple Developer membership. Build from source on a Mac instead (Xcode + the steps in <code>ios/README.md</code>).</li>
+      <li>Install the built app on your device, then Settings → General → Keyboard → Keyboards → Add New Keyboard… → <strong>Okhor Bangla</strong>.</li>
+      <li>Keep “Allow Full Access” <strong>off</strong> — Okhor is fully on-device and needs no network access.</li>
+      <li>Switch with the 🌐 globe key and type as usual.</li>
+    </ol></div>
+
     <p class="sub">No Bangla glyphs (boxes/tofu)? Install a Bengali font —
       Noto Sans Bengali, Hind Siliguri or Baloo Da 2 (usually pre-installed).</p>
   </section>
 
   <section id="features">
     <h2>Features</h2>
-    <p class="sub">One engine, three systems — the typing feels the same everywhere.</p>
+    <p class="sub">One engine, every system — the typing feels the same everywhere.</p>
     <div class="grid">
-      <div class="feat"><h3>⌨️ Type in every app</h3><p>A real system keyboard (IBus on Linux, TSF on Windows, InputMethodKit on macOS), not just one app window.</p></div>
+      <div class="feat"><h3>⌨️ Type in every app</h3><p>A real system keyboard (IBus on Linux, TSF on Windows, InputMethodKit on macOS, plus Android/iOS shells), not just one app window.</p></div>
       <div class="feat"><h3>🔤 Six layouts</h3><p>Avro Phonetic (default), Probhat, National, Munir Optima, Avro Easy and Bornona — switch from the keyboard UI.</p></div>
       <div class="feat"><h3>👆 Live candidates</h3><p>See Bangla compose as you type, with a ranked candidate list. Press 1–9 to pick, Space/Enter to commit.</p></div>
       <div class="feat"><h3>🧠 It learns your words</h3><p>Words you commit are remembered in your own dictionary and rank higher next time — stored only on your computer.</p></div>
@@ -259,7 +300,7 @@
 
 <footer>
   <div class="wrap">
-    <span><span lang="bn">অক্ষর</span> Okhor v0.3.0 · MIT licensed</span>
+    <span><span lang="bn">অক্ষর</span> Okhor v0.4.0 · MIT licensed</span>
     <a href="https://github.com/Zul-Qarnain/okhor-app">GitHub</a>
     <a href="https://github.com/Zul-Qarnain/okhor-app/releases">Releases</a>
     <a href="https://github.com/Zul-Qarnain/okhor-app/issues">Report a bug</a>

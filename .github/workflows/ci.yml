@@ -96,6 +96,36 @@ jobs:
           name: okhor-macos-${{ github.sha }}
           path: build/OkhorInputMethod.app
 
+  ios:
+    # XcodeGen project + Blood simulator staticlib +
+    # xcodebuild (generic iOS Simulator, no signing). This
+    # proves the Swift extension compiles/links; it cannot
+    # install or run a UI here, and there is no IPA to ship
+    # without a paid Apple Developer membership (ios/README.md).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: brew install xcodegen
+      - name: Build Blood iOS simulator staticlib
+        run: sh ios/build-bridge.sh simulator
+      - name: Generate Xcode project (XcodeGen)
+        run: xcodegen generate --spec ios/project.yml
+      - name: Simulator build (no signing)
+        run: |
+          xcodebuild -project ios/Okhor.xcodeproj -scheme OkhorApp \
+            -derivedDataPath build-ios \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-ios-simulator-${{ github.sha }}
+          path: build-ios/Build/Products/Debug-iphonesimulator/OkhorApp.app
+
   android:
     runs-on: ubuntu-latest
     steps:

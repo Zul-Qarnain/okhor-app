@@ -20,3 +20,6 @@ android/build/
 android/app/build/
 android/local.properties
 android/app/src/main/jniLibs/**/libokhor.so
+ios/lib/libokhor_ios.a
+ios/*.xcodeproj/
+ios/build/

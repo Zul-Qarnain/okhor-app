@@ -1,12 +1,12 @@
 # Stage the Windows download zip from built DLLs (PowerShell).
 # Run by .github/workflows/release.yml (and usable locally):
-#   pwsh -File packaging/package-windows.ps1 -Version v0.3.0
+#   pwsh -File packaging/package-windows.ps1 -Version v0.4.0
 # Expects build-win/Release/okhor-tip.dll and
 # bridge/okhor-bridge.dll in the repo root; writes
 # dist/okhor-windows-x86_64-<Version>.zip containing both
 # DLLs, register/unregister scripts and README.txt.
 param(
-    [string]$Version = "v0.3.0",
+    [string]$Version = "v0.4.0",
     [string]$OutDir = "dist"
 )
 $ErrorActionPreference = "Stop"
