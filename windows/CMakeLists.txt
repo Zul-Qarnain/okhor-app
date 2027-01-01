@@ -1,8 +1,14 @@
 # Okhor TSF text input processor (Windows).
 #
 # Build (MSVC, from a Visual Studio developer shell):
-#   cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=<path to okhor-bridge.dll>
+#   cmake -S windows -B build-win
 #   cmake --build build-win --config Release
+# By default the bridge DLL is taken from ../bridge/okhor-bridge.dll
+# (relative to this directory, i.e. <repo>/bridge/okhor-bridge.dll);
+# override with -DOKHOR_BRIDGE_DLL=<absolute path> if it lives
+# elsewhere. Do NOT pass $PWD/... from PowerShell: the runner's
+# pwsh hands CMake the literal text "$PWD/bridge/okhor-bridge"
+# plus a stray ".dll" argument, and the post-build copy fails.
 #
 # The bridge DLL is the Blood-built engine (bridge/libokhor):
 #   blood build . --emit cdylib --target windows-x64 -o okhor-bridge.dll
@@ -19,8 +25,17 @@ if(MSVC)
 endif()
 
 set(OKHOR_BRIDGE_DLL "" CACHE FILEPATH "Path to Blood-built okhor-bridge.dll")
-if(OKHOR_BRIDGE_DLL)
-    add_custom_command(TARGET okhor-tip POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tip>/okhor-bridge.dll")
+if(NOT OKHOR_BRIDGE_DLL)
+    # Default: <repo>/bridge/okhor-bridge.dll (this file is <repo>/windows/).
+    set(OKHOR_BRIDGE_DLL "${CMAKE_CURRENT_SOURCE_DIR}/../bridge/okhor-bridge.dll")
 endif()
+file(TO_CMAKE_PATH "${OKHOR_BRIDGE_DLL}" OKHOR_BRIDGE_DLL)
+if(NOT EXISTS "${OKHOR_BRIDGE_DLL}")
+    message(FATAL_ERROR
+        "okhor-bridge.dll not found at '${OKHOR_BRIDGE_DLL}'. "
+        "Build it first: blood build . --emit cdylib "
+        "--emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll")
+endif()
+add_custom_command(TARGET okhor-tip POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tip>/okhor-bridge.dll")

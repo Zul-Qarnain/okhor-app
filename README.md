@@ -14,13 +14,27 @@ session new/feed/backspace/commit/candidates/layout/learn,
 UTF-8 in and out. The original terminal app (`pkg/tui`) is
 still included and working.
 
-## Download & install
+## ⬇ Download & install (no building needed)
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`
-on each `v*` tag) and attached to the GitHub release as
-per-OS zips. Or build from source (needs Blood 0.0.27 +
-your OS toolchain: Python 3 on Linux, MSVC/CMake on Windows,
-swiftc on macOS).
+**Website:** <https://zul-qarnain.github.io/okhor-app/> ·
+**Latest release:** <https://github.com/Zul-Qarnain/okhor-app/releases/latest>
+
+| Your system | Download | Install |
+| --- | --- | --- |
+| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.3.0.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.3.0_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
+| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.3.0.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
+| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.3.0.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
+
+Each download is self-contained (engine + installer + README
+inside) — see `packaging/README.md` for how artifacts are
+assembled, and verify any file against `SHA256SUMS.txt` on
+the [release page](https://github.com/Zul-Qarnain/okhor-app/releases).
+Step-by-step instructions with screenshots are on the
+download page (source: [`docs/index.html`](docs/index.html)).
+
+Prefer building from source? Needs Blood 0.0.27 + your OS
+toolchain (Python 3 on Linux, MSVC/CMake on Windows, swiftc
+on macOS) — details under each OS below.
 
 ### Linux (IBus)
 
@@ -48,7 +62,7 @@ Build the bridge DLL, then the TIP with CMake/MSVC:
 ```powershell
 blood pkg fetch
 blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
-cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=$PWD\bridge\okhor-bridge.dll
+cmake -S windows -B build-win   :: bridge DLL defaults to ..\bridge\okhor-bridge.dll (see windows/CMakeLists.txt)
 cmake --build build-win --config Release
 ```
 
@@ -136,7 +150,7 @@ Files the shells write: per-user learned dictionary
 the terminal app only, `okhor-userdict.tsv` /
 `okhor-output.txt` in the working directory.
 
-## Honest limits (v0.2.2)
+## Honest limits (v0.3.0)
 
 - Number keys 1–9 pick candidates while composing, so a word
   cannot *start* with those digits (the usual IME trade-off).

@@ -7,6 +7,16 @@ setlocal
 cd /d "%~dp0"
 if "%ProgramFiles%"=="" set ProgramFiles=C:\Program Files
 set DEST=%ProgramFiles%\Okhor
+if not exist okhor-tip.dll (
+  echo error: okhor-tip.dll not found next to this script.
+  echo Make sure you extracted the whole zip and kept both DLLs together.
+  exit /b 1
+)
+if not exist okhor-bridge.dll (
+  echo error: okhor-bridge.dll not found next to this script.
+  echo Make sure you extracted the whole zip and kept both DLLs together.
+  exit /b 1
+)
 mkdir "%DEST%" 2>nul
 copy /Y okhor-tip.dll "%DEST%\" >nul
 copy /Y okhor-bridge.dll "%DEST%\" >nul

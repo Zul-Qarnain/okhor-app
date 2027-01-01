@@ -1,6 +1,11 @@
 name: Release
 # On a vX.Y.Z tag: build the terminal app + all three system
-# keyboard shells and attach them to a GitHub release.
+# keyboard shells, package per-OS download artifacts with
+# packaging/*.sh (self-contained: install script + readme,
+# no building needed by users), and attach them — plus
+# SHA256SUMS.txt — to a GitHub release. The download page
+# (docs/index.html) links to these asset names via
+# releases/latest/download/<asset>; keep them stable.
 permissions:
   contents: write
 on:
@@ -23,18 +28,14 @@ jobs:
           /tmp/bridge_test
       - run: python3 linux/tests/test_engine.py
       - run: blood build okhorapp.main -o okhor-app
+      - name: Package tarball + .deb
+        run: sh packaging/package-linux.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: okhor-linux
           path: |
-            okhor-app
-            bridge/libokhor.so
-            linux/okhor_engine.py
-            linux/okhor_ibus.py
-            linux/okhor-ibus-engine
-            linux/okhor.xml
-            linux/okhor.svg
-            linux/install-linux.sh
+            dist/okhor-linux-x86_64-*.tar.gz
+            dist/okhor-linux-x86_64_*_amd64.deb
 
   windows:
     runs-on: windows-latest
@@ -44,18 +45,26 @@ jobs:
         with:
           blood-version: 0.0.27
       - run: blood pkg fetch
-      - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
-      - run: |
-          cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=$PWD/bridge/okhor-bridge.dll
+      - name: Build bridge DLL (windows-x64)
+        run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
+      # No -DOKHOR_BRIDGE_DLL=... here: under PowerShell $PWD/... is
+      # NOT expanded like bash, so CMake got the literal path
+      # "$PWD/bridge/okhor-bridge" plus a stray ".dll" arg and the
+      # post-build copy failed (run 53142922368). CMakeLists.txt
+      # defaults to ../bridge/okhor-bridge.dll; just omit the flag.
+      - name: Build TSF processor (MSVC)
+        run: |
+          cmake -S windows -B build-win
           cmake --build build-win --config Release
+      - name: Package zip
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          ./packaging/windows/package-windows.ps1 -Version "${{ github.ref_name }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: okhor-windows
-          path: |
-            build-win/Release/okhor-tip.dll
-            build-win/Release/okhor-bridge.dll
-            windows/register-okhor.cmd
-            windows/unregister-okhor.cmd
+          path: dist/okhor-windows-x86_64-*.zip
 
   macos:
     runs-on: macos-latest
@@ -67,10 +76,12 @@ jobs:
       - run: blood pkg fetch
       - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.dylib
       - run: macos/build-macos.sh bridge/libokhor.dylib
+      - name: Package zip
+        run: sh packaging/package-macos.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: okhor-macos
-          path: build/OkhorInputMethod.app
+          path: dist/okhor-macos-*.zip
 
   release:
     needs: [linux, windows, macos]
@@ -78,15 +89,21 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: okhor-*
           path: dist
-      - name: Package artifacts
+          merge-multiple: true
+      - name: Checksums
         run: |
           cd dist
-          for d in okhor-linux okhor-windows okhor-macos; do
-            zip -r "$d-${{ github.ref_name }}.zip" "$d"
-          done
+          sha256sum okhor-linux-x86_64-*.tar.gz okhor-linux-x86_64_*.deb \
+                    okhor-windows-x86_64-*.zip okhor-macos-*.zip > SHA256SUMS.txt
           ls -la
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: |
+            dist/okhor-linux-x86_64-*.tar.gz
+            dist/okhor-linux-x86_64_*.deb
+            dist/okhor-windows-x86_64-*.zip
+            dist/okhor-macos-*.zip
+            dist/SHA256SUMS.txt
           generate_release_notes: true

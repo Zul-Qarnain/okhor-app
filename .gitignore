@@ -12,3 +12,5 @@ build-win/
 
 __pycache__/
 *.pyc
+
+dist/

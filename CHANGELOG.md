@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.3.0] — 2027-01-01
+
+Okhor becomes a downloadable app: on each `v*` tag,
+`release.yml` now attaches self-contained per-OS artifacts
+people can install without building anything, and a
+download page (`docs/index.html`, GitHub Pages) links
+straight to them. Plus the Windows CI post-build failure
+is fixed.
+
+- Windows CI fix (`windows/CMakeLists.txt`, `ci.yml`,
+  `release.yml`): CI passed
+  `-DOKHOR_BRIDGE_DLL=$PWD/bridge/okhor-bridge.dll` under
+  PowerShell, which does not expand `$PWD/...` like bash —
+  CMake received the literal `$PWD/bridge/okhor-bridge`
+  path (and a stray `.dll` argument) and the post-build
+  copy failed (`No such file or directory`, run
+  53142922368). CMake now defaults the bridge DLL to
+  `../bridge/okhor-bridge.dll` beside the repo root (with
+  a clear FATAL_ERROR if missing) and CI just omits the
+  `-D` flag.
+- Release artifacts (`packaging/`, assembled by scripts CI
+  and local dry-runs share):
+  - Linux: `okhor-linux-x86_64-v0.3.0.tar.gz` (IBus engine
+    + libokhor.so + per-user `install.sh`/`uninstall.sh` +
+    terminal app + README) and
+    `okhor-linux-x86_64_0.3.0_amd64.deb` (system-wide
+    `/usr/share/okhor` + IBus component, `dpkg` maintainer
+    scripts restart IBus).
+  - Windows: `okhor-windows-x86_64-v0.3.0.zip`
+    (okhor-tip.dll + okhor-bridge.dll + register/unregister
+    scripts + README).
+  - macOS: `okhor-macos-v0.3.0.zip` (OkhorInputMethod.app +
+    `install.sh`/`uninstall.sh` + README).
+  - `SHA256SUMS.txt` is generated and attached too.
+- Download page: `docs/index.html` (single file, dark by
+  default with a light toggle, GitHub-Pages ready) —
+  hero, per-OS download buttons pointing at the latest
+  GitHub release assets, numbered install steps per OS
+  with screenshot placeholders describing each screen, a
+  tiny labelled typing sample, features and FAQ.
+- README: download table with direct per-OS links at the
+  top; Windows build snippet updated to the flag-free
+  CMake invocation.
+- `register-okhor.cmd` now fails with a clear message if
+  either DLL is missing next to the script.
+- Version bumped to 0.3.0 in `package.blood`,
+  `src/state.blood`, `linux/okhor.xml`, `macos/Info.plist`.
+
 ## [0.2.2] — 2027-01-01
 
 Second CI fix release: the Windows (MSVC) and macOS (swiftc)

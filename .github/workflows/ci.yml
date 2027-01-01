@@ -56,9 +56,13 @@ jobs:
       - run: blood pkg fetch
       - name: Build bridge DLL (windows-x64)
         run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/okhor-bridge.dll
+      # No -DOKHOR_BRIDGE_DLL=$PWD/... : PowerShell does not expand
+      # $PWD like bash, so CMake received the literal path and the
+      # post-build copy failed. CMakeLists.txt defaults to
+      # ../bridge/okhor-bridge.dll.
       - name: Build TSF processor (MSVC)
         run: |
-          cmake -S windows -B build-win -DOKHOR_BRIDGE_DLL=$PWD/bridge/okhor-bridge.dll
+          cmake -S windows -B build-win
           cmake --build build-win --config Release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

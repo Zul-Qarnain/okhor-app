@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Okhor অক্ষর — Bangla keyboard for Linux, Windows &amp; macOS</title>
+<meta name="description" content="Okhor is a free, open-source Bangla keyboard. Type English (Avro Phonetic) and read Bangla in every app — Linux, Windows and macOS. Download and install in a minute.">
+<style>
+  :root{
+    --bg:#0f1419; --bg2:#161e27; --card:#1a232f; --line:#2a3644;
+    --fg:#e8eef4; --muted:#9fb0c0; --accent:#3fb97a; --accent2:#2a9d5f;
+    --btn:#1f7a48; --btn-fg:#fff; --code:#0b0f14; --shot:#131b24; --shotline:#33445a;
+    --radius:14px;
+  }
+  html[data-theme="light"]{
+    --bg:#f6f8fa; --bg2:#ffffff; --card:#ffffff; --line:#d8e0e8;
+    --fg:#17222d; --muted:#5a6d7e; --accent:#1f7a48; --accent2:#14603a;
+    --btn:#1f7a48; --btn-fg:#fff; --code:#eef2f6; --shot:#eef2f6; --shotline:#c3d0dd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali","Hind Siliguri",sans-serif;
+       background:var(--bg);color:var(--fg);line-height:1.65}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+  .nav{display:flex;align-items:center;gap:18px;padding:12px 0}
+  .logo{font-size:1.3rem;font-weight:800;color:var(--fg);text-decoration:none}
+  .logo .bn{color:var(--accent)}
+  .nav nav{margin-left:auto;display:flex;gap:16px;align-items:center}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
+  .nav nav a:hover{color:var(--fg)}
+  #themeBtn{background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:999px;
+            width:38px;height:38px;font-size:1.05rem;cursor:pointer}
+  .hero{text-align:center;padding:64px 0 36px}
+  .hero h1{font-size:3.2rem;margin:0 0 6px;line-height:1.15}
+  .hero h1 .bn{color:var(--accent)}
+  .hero p.lead{font-size:1.25rem;color:var(--muted);max-width:680px;margin:10px auto 4px}
+  .hero p.bn-line{color:var(--muted);font-size:1.05rem}
+  .demo{max-width:640px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);
+        border-radius:var(--radius);padding:20px;text-align:left}
+  .demo label{font-size:.9rem;color:var(--muted)}
+  .demo .out{font-size:1.9rem;min-height:2.6rem;margin-top:6px;word-break:break-word}
+  .demo .in{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--accent)}
+  .demo input[type=text]{width:100%;margin-top:8px;padding:12px;font-size:1.05rem;border-radius:10px;
+        border:1px solid var(--line);background:var(--code);color:var(--fg)}
+  .demo .note{font-size:.85rem;color:var(--muted);margin-top:8px}
+  section{padding:44px 0}
+  h2{font-size:1.9rem;margin:0 0 10px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+  .dcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .dcard h3{margin:0 0 4px;font-size:1.3rem}
+  .dcard .os{font-size:.9rem;color:var(--muted)}
+  .btn{display:inline-block;margin-top:16px;background:var(--btn);color:var(--btn-fg);text-decoration:none;
+       font-weight:700;padding:12px 22px;border-radius:10px}
+  .btn:hover{background:var(--accent2)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-left:8px}
+  .btn.ghost:hover{background:var(--card)}
+  .dcard ul{color:var(--muted);font-size:.93rem;padding-left:18px;margin:14px 0 0}
+  .steps{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px 26px;margin-bottom:22px}
+  .steps ol{padding-left:20px}
+  .steps li{margin:10px 0}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+  .shot{background:var(--shot);border:1px solid var(--shotline);border-radius:12px;margin:16px 0 22px;overflow:hidden}
+  .shot .bar{display:flex;gap:7px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--shotline);
+             font-size:.85rem;color:var(--muted)}
+  .shot .dot{width:11px;height:11px;border-radius:50%;background:var(--shotline);display:inline-block}
+  .shot .body{padding:22px;text-align:center;color:var(--muted)}
+  .shot .body .big{font-size:1.15rem;color:var(--fg);margin-bottom:6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .feat h3{margin:0 0 6px;font-size:1.08rem}
+  .feat p{margin:0;color:var(--muted);font-size:.95rem}
+  details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:600}
+  details p{color:var(--muted);margin:10px 0 2px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  footer a{color:var(--muted)}
+  .ver{color:var(--muted);font-size:.9rem;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#"><span class="bn" lang="bn">অক্ষর</span> Okhor</a>
+    <nav>
+      <a href="#download">Download</a>
+      <a href="#install">Install</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/Zul-Qarnain/okhor-app">GitHub</a>
+      <button id="themeBtn" type="button" aria-label="Toggle light/dark theme" title="Toggle light/dark">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1><span class="bn" lang="bn">অক্ষর</span> Okhor</h1>
+    <p class="lead">A free Bangla keyboard for every app on your computer.
+      Type English, read Bangla — just like Avro, but free and open source,
+      for Linux, Windows and macOS.</p>
+    <p class="bn-line" lang="bn">ইংরেজিতে টাইপ করুন, বাংলায় পড়ুন — সব অ্যাপে।</p>
+
+    <div class="demo">
+      <label for="demoIn">Try it — type in Avro Phonetic (sample words):</label>
+      <div class="out"><span class="in" id="demoEcho"></span> <span id="demoOut" lang="bn"></span></div>
+      <input type="text" id="demoIn" placeholder="ami bhalo achi" autocomplete="off" spellcheck="false">
+      <div class="note">Tiny built-in sample only (ami, tumi, bhalo, achi, kemon, bangla,
+        dhonnobad, sotti). The real keyboard ships the full engine dictionary,
+        six layouts, ranked candidates and word learning.</div>
+    </div>
+  </div>
+
+  <section id="download">
+    <h2>Download Okhor</h2>
+    <p class="sub">Pick your system. Every download is self-contained —
+      extract it, run the installer inside, no building from source, no account.
+      <span class="ver">Latest version: <strong>v0.3.0</strong> ·
+      <a href="https://github.com/Zul-Qarnain/okhor-app/releases">all versions</a> ·
+      <a href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></span></p>
+    <div class="cards">
+      <div class="dcard">
+        <h3>🐧 Linux</h3>
+        <div class="os">IBus input method · Ubuntu / GNOME / KDE &amp; more</div>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.3.0.tar.gz">⬇ Download .tar.gz</a>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.3.0_amd64.deb">.deb</a>
+        <ul>
+          <li>Tarball: <code>./install.sh</code> — installs for your user, nothing to compile</li>
+          <li>Or the <code>.deb</code> for a system-wide install (<code>sudo apt install ./okhor-*.deb</code>)</li>
+          <li>Needs IBus + python3-gi (standard on GNOME/KDE desktops)</li>
+          <li>Includes the terminal app (<code>okhor-app</code>)</li>
+        </ul>
+      </div>
+      <div class="dcard">
+        <h3>🪟 Windows</h3>
+        <div class="os">TSF text service · Windows 10/11, 64-bit</div>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.3.0.zip">⬇ Download .zip</a>
+        <ul>
+          <li>Extract, then run <code>register-okhor.cmd</code> from an elevated Command Prompt</li>
+          <li>Both DLLs and an uninstaller script are inside</li>
+          <li>Then add “Okhor Bangla” in Language settings and switch with Win+Space</li>
+        </ul>
+      </div>
+      <div class="dcard">
+        <h3>🍎 macOS</h3>
+        <div class="os">InputMethodKit bundle · Apple silicon &amp; Intel</div>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.3.0.zip">⬇ Download .zip</a>
+        <ul>
+          <li>Extract, then run <code>sh install.sh</code> in Terminal</li>
+          <li>Add “Okhor Bangla” in System Settings → Keyboard → Input Sources</li>
+          <li>Ad-hoc signed (not notarized) — allow it in Privacy &amp; Security if Gatekeeper asks</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install — step by step</h2>
+    <p class="sub">About a minute each. Screenshots are on the way;
+      each placeholder below describes exactly what you should see.</p>
+
+    <h3>🐧 Linux (tarball)</h3>
+    <div class="steps"><ol>
+      <li>Extract the tarball anywhere, e.g. <code>tar -xzf okhor-linux-x86_64-v0.3.0.tar.gz</code>, and open a terminal in the folder.</li>
+      <li>Run <code>./install.sh</code>.</li>
+      <li><strong>GNOME:</strong> Settings → Keyboard → Input Sources → <strong>+</strong> → Bangla → <strong>Okhor Bangla</strong>. (KDE/other: IBus settings → add “Okhor Bangla”.)</li>
+      <li>Switch to Okhor Bangla (Super+Space on GNOME). Type <code>ami</code> — you should see <span lang="bn">আমি</span> compose as you type.</li>
+    </ol></div>
+    <div class="shot" role="img" aria-label="Screenshot placeholder: GNOME Settings Keyboard Input Sources with Okhor Bangla listed">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Screenshot placeholder — replacing with a real capture soon</div>
+      <div class="body"><div class="big">GNOME Settings → Keyboard → Input Sources</div>
+      A “+” button, then Bangla → “Okhor Bangla” in the list.
+      After adding, “Okhor Bangla” appears as an input source you can switch to.</div>
+    </div>
+
+    <h3>🐧 Linux (.deb)</h3>
+    <div class="steps"><ol>
+      <li><code>sudo apt install ./okhor-linux-x86_64_0.3.0_amd64.deb</code></li>
+      <li>Add “Okhor Bangla” as above. Remove any time with <code>sudo apt remove okhor-app</code>.</li>
+    </ol></div>
+
+    <h3>🪟 Windows</h3>
+    <div class="steps"><ol>
+      <li>Extract the zip (keep <code>okhor-tip.dll</code> and <code>okhor-bridge.dll</code> together).</li>
+      <li>Start menu → type <code>cmd</code> → right-click → <strong>Run as administrator</strong>.</li>
+      <li><code>cd</code> into the extracted folder and run <code>register-okhor.cmd</code>.</li>
+      <li>Settings → Time &amp; language → Language &amp; region → add Bangla → add the <strong>Okhor Bangla</strong> keyboard.</li>
+      <li>Switch with the taskbar language bar or <strong>Win+Space</strong>, click any text box, and type.</li>
+    </ol></div>
+    <div class="shot" role="img" aria-label="Screenshot placeholder: Windows Language settings showing Okhor Bangla keyboard added">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Screenshot placeholder — replacing with a real capture soon</div>
+      <div class="body"><div class="big">Settings → Time &amp; language → Language &amp; region</div>
+      Bangla language with keyboards listed: “Okhor Bangla” selected.
+      The taskbar then shows the language switcher (ENG / <span lang="bn">বাংলা</span>).</div>
+    </div>
+
+    <h3>🍎 macOS</h3>
+    <div class="steps"><ol>
+      <li>Extract the zip and open Terminal in the folder.</li>
+      <li>Run <code>sh install.sh</code>.</li>
+      <li>System Settings → Keyboard → Input Sources → <strong>+</strong> → Bangla → <strong>Okhor Bangla</strong>. If it does not appear, log out and back in.</li>
+      <li>If Gatekeeper asks, allow Okhor in Privacy &amp; Security (“Allow anyway”).</li>
+    </ol></div>
+    <div class="shot" role="img" aria-label="Screenshot placeholder: macOS System Settings Keyboard Input Sources with Okhor Bangla">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Screenshot placeholder — replacing with a real capture soon</div>
+      <div class="body"><div class="big">System Settings → Keyboard → Input Sources</div>
+      The “+” picker under Bangla showing “Okhor Bangla”,
+      then the menu-bar input icon switched to Okhor while typing.</div>
+    </div>
+
+    <p class="sub">No Bangla glyphs (boxes/tofu)? Install a Bengali font —
+      Noto Sans Bengali, Hind Siliguri or Baloo Da 2 (usually pre-installed).</p>
+  </section>
+
+  <section id="features">
+    <h2>Features</h2>
+    <p class="sub">One engine, three systems — the typing feels the same everywhere.</p>
+    <div class="grid">
+      <div class="feat"><h3>⌨️ Type in every app</h3><p>A real system keyboard (IBus on Linux, TSF on Windows, InputMethodKit on macOS), not just one app window.</p></div>
+      <div class="feat"><h3>🔤 Six layouts</h3><p>Avro Phonetic (default), Probhat, National, Munir Optima, Avro Easy and Bornona — switch from the keyboard UI.</p></div>
+      <div class="feat"><h3>👆 Live candidates</h3><p>See Bangla compose as you type, with a ranked candidate list. Press 1–9 to pick, Space/Enter to commit.</p></div>
+      <div class="feat"><h3>🧠 It learns your words</h3><p>Words you commit are remembered in your own dictionary and rank higher next time — stored only on your computer.</p></div>
+      <div class="feat"><h3>🆓 Free &amp; open source (MIT)</h3><p>No ads, no accounts, no tracking. Source on GitHub; verify downloads with SHA256SUMS.txt.</p></div>
+      <div class="feat"><h3>💻 Terminal app included</h3><p>Linux downloads also bundle <code>okhor-app</code>, a full-screen terminal typing app for servers and SSH.</p></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <details>
+      <summary>Is Okhor really free?</summary>
+      <p>Yes. Okhor is open source under the MIT license — free to download and use, and you can read every line of code on GitHub.</p>
+    </details>
+    <details>
+      <summary>I type with Avro — will it feel familiar?</summary>
+      <p>Yes: the default layout is Avro Phonetic. Type <code>ami</code> for <span lang="bn">আমি</span>, <code>bhalo</code> for <span lang="bn">ভালো</span>. Probhat and the other fixed layouts are one switch away.</p>
+    </details>
+    <details>
+      <summary>Does it work offline? Does it send my typing anywhere?</summary>
+      <p>It works fully offline and sends nothing anywhere. Your learned dictionary stays on your own machine.</p>
+    </details>
+    <details>
+      <summary>How do I uninstall?</summary>
+      <p>Linux tarball: <code>./uninstall.sh</code>. Linux .deb: <code>sudo apt remove okhor-app</code>. Windows: run <code>unregister-okhor.cmd</code> (elevated). macOS: <code>sh uninstall.sh</code>.</p>
+    </details>
+    <details>
+      <summary>Why do I see boxes instead of Bangla letters?</summary>
+      <p>Your system font lacks Bengali glyphs. Install Noto Sans Bengali, Hind Siliguri or Baloo Da 2 — the keyboard itself is producing correct Unicode text.</p>
+    </details>
+    <details>
+      <summary>Something does not work — where do I report it?</summary>
+      <p>Please open an issue on <a href="https://github.com/Zul-Qarnain/okhor-app/issues">GitHub</a> with your OS, desktop/shell and what happened. Screenshots help.</p>
+    </details>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span><span lang="bn">অক্ষর</span> Okhor v0.3.0 · MIT licensed</span>
+    <a href="https://github.com/Zul-Qarnain/okhor-app">GitHub</a>
+    <a href="https://github.com/Zul-Qarnain/okhor-app/releases">Releases</a>
+    <a href="https://github.com/Zul-Qarnain/okhor-app/issues">Report a bug</a>
+    <span>Clean-room implementation; not affiliated with OpenBangla or Avro.</span>
+  </div>
+</footer>
+
+<script>
+  // Theme: dark by default, toggle persists.
+  (function () {
+    var root = document.documentElement, btn = document.getElementById('themeBtn');
+    function apply(t) {
+      root.setAttribute('data-theme', t);
+      btn.textContent = t === 'dark' ? '☀️' : '🌙';
+      try { localStorage.setItem('okhor-theme', t); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('okhor-theme'); } catch (e) {}
+    apply(saved === 'light' ? 'light' : 'dark');
+    btn.addEventListener('click', function () {
+      apply(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  })();
+
+  // Tiny sample demo (NOT the full engine — full dictionary ships in the app).
+  (function () {
+    var words = {ami:'আমি', tumi:'তুমি', bhalo:'ভালো', achi:'আছি',
+                 kemon:'কেমন', bangla:'বাংলা', dhonnobad:'ধন্যবাদ', sotti:'সত্যি'};
+    var inp = document.getElementById('demoIn'),
+        echo = document.getElementById('demoEcho'),
+        out = document.getElementById('demoOut');
+    function render() {
+      var v = inp.value.trim().toLowerCase();
+      echo.textContent = v;
+      out.textContent = v.split(/\s+/).filter(Boolean).map(function (w) {
+        return words[w] || w;
+      }).join(' ');
+    }
+    inp.addEventListener('input', render);
+    render();
+  })();
+</script>
+</body>
+</html>
