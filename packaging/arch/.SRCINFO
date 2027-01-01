@@ -1,0 +1,20 @@
+pkgbase = okhor-app
+	pkgdesc = Bangla system keyboard (IBus input method) - type English, read Bangla in every app
+	pkgver = 0.5.0
+	pkgrel = 1
+	url = https://github.com/Zul-Qarnain/okhor-app
+	arch = x86_64
+	license = MIT
+	makedepends = git
+	makedepends = clang
+	makedepends = lld
+	depends = ibus
+	depends = python
+	depends = python-gobject
+	optdepends = noto-fonts-bengali: Bengali font for rendering Bangla text
+	options = !strip
+	options = !debug
+	source = git+https://github.com/Zul-Qarnain/okhor-app.git#tag=v0.5.0
+	sha256sums = SKIP
+
+pkgname = okhor-app

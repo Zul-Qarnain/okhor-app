@@ -57,6 +57,86 @@ jobs:
             okhor-app
             build-gui/okhor-gui
 
+  arch:
+    # Arch package proof-build in an archlinux:base container
+    # (docker run on ubuntu; see release.yml `arch` job for why
+    # not a native container job). Pre-tag there is no
+    # v<pkgver> git tag to clone yet, so this job packs the
+    # current checkout with `git archive` and patches only
+    # source=/sha256sums= in a SCRATCH copy of the PKGBUILD —
+    # the committed PKGBUILD is never modified. .SRCINFO is
+    # diffed against `makepkg --printsrcinfo` of the committed
+    # PKGBUILD and fails loudly on drift.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download Blood 0.0.27 (checksum-verified)
+        run: |
+          mkdir -p .ci-arch/real .ci-arch/build
+          curl -fSL -o .ci-arch/blood-0.0.27-linux-x86_64.tar.gz \
+            https://github.com/anomalyco/blood/releases/download/v0.0.27/blood-0.0.27-linux-x86_64.tar.gz
+          curl -fSL -o .ci-arch/SHA256SUMS.txt \
+            https://github.com/anomalyco/blood/releases/download/v0.0.27/SHA256SUMS.txt
+          (cd .ci-arch && grep 'blood-0.0.27-linux-x86_64.tar.gz' SHA256SUMS.txt | sha256sum -c -)
+          cp packaging/arch/PKGBUILD .ci-arch/real/PKGBUILD
+          cp packaging/arch/PKGBUILD .ci-arch/build/PKGBUILD
+      - name: Prepare local source tarball + scratch PKGBUILD
+        run: |
+          PKGVER="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD | head -n1)"
+          git archive --prefix=okhor-app/ HEAD | gzip -9 > ".ci-arch/build/okhor-app-$PKGVER.tar.gz"
+          PKGVER="$PKGVER" python3 - <<'PY'
+          import hashlib, os
+          ver = os.environ["PKGVER"]
+          tarball = f".ci-arch/build/okhor-app-{ver}.tar.gz"
+          sha = hashlib.sha256(open(tarball, "rb").read()).hexdigest()
+          p = open(".ci-arch/build/PKGBUILD").read()
+          p = p.replace(
+              'source=("git+https://github.com/Zul-Qarnain/okhor-app.git#tag=v${pkgver}")',
+              'source=("okhor-app-${pkgver}.tar.gz")')
+          p = p.replace("sha256sums=('SKIP')", f"sha256sums=('{sha}')")
+          assert 'okhor-app-${pkgver}.tar.gz' in p and sha in p
+          open(".ci-arch/build/PKGBUILD", "w").write(p)
+          print("scratch PKGBUILD patched for local tarball", ver)
+          PY
+      - name: makepkg in archlinux container (local tarball)
+        run: |
+          docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
+            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject
+            mkdir -p /opt/blood-0.0.27
+            tar -xzf /ci/blood-0.0.27-linux-x86_64.tar.gz -C /opt/blood-0.0.27
+            /opt/blood-0.0.27/blood --version
+            useradd -m -u 1000 builder || true
+            chown -R builder:builder /ci
+            su builder -c "cd /ci/real && makepkg --printsrcinfo" > /ci/real.SRCINFO
+            diff -u /src/packaging/arch/.SRCINFO /ci/real.SRCINFO
+            su builder -c "export PATH=/opt/blood-0.0.27:\$PATH HOME=/home/builder TMPDIR=/ci/build/tmp; mkdir -p /ci/build/tmp; cd /ci/build && makepkg --noconfirm --needed"
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-arch-${{ github.sha }}
+          path: .ci-arch/build/okhor-app-*.pkg.tar.zst
+
+  appimage:
+    # Full AppImage build (appimagetool downloaded by the
+    # packaging script; --appimage-extract-and-run, no FUSE).
+    # Artifact only here — release.yml attaches it to releases.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+      - run: blood build okhorapp.main -o okhor-app
+      - run: sh packaging/appimage/build-appimage.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-appimage-${{ github.sha }}
+          path: dist/Okhor-x86_64.AppImage
+
   windows:
     # MSVC build of the TSF text input processor + the
     # Blood-built bridge DLL. Cannot run here (no Windows GUI);

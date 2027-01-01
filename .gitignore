@@ -24,3 +24,10 @@ ios/lib/libokhor_ios.a
 ios/*.xcodeproj/
 ios/build/
 build-gui/
+
+# Arch packaging (packaging/arch/)
+packaging/arch/pkg/
+packaging/arch/src/
+packaging/arch/okhor-app-*.pkg.tar.zst
+packaging/arch/okhor-app-*.tar.gz
+.ci-arch/

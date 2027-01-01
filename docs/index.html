@@ -128,15 +128,32 @@
         <div class="os">IBus input method · Ubuntu / GNOME / KDE &amp; more</div>
         <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.4.0.tar.gz">⬇ Download .tar.gz</a>
         <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.4.0_amd64.deb">.deb</a>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.5.0-1-x86_64.pkg.tar.zst">Arch .pkg</a>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/Okhor-x86_64.AppImage">AppImage</a>
         <ul>
           <li>Tarball: <code>./install.sh</code> — installs for your user, nothing to compile</li>
           <li>Or the <code>.deb</code> for a system-wide install (<code>sudo apt install ./okhor-*.deb</code>)</li>
+          <li>Arch Linux: <code>sudo pacman -U ./okhor-app-*.pkg.tar.zst</code> — system-wide, same engine + component</li>
+          <li>Any distro: the <code>Okhor-x86_64.AppImage</code> — run it, first run offers the per-user IBus install (an AppImage can't register a system keyboard alone)</li>
           <li>Needs IBus + python3-gi (standard on GNOME/KDE desktops)</li>
           <li>Includes the <strong>GUI app</strong> (<code>okhor-gui</code>): tray icon অ, settings window, candidate popup and top bar — plus the terminal demo (<code>okhor-app</code>) for servers/SSH</li>
         </ul>
       </div>
       <div class="dcard">
-        <h3>🪟 Windows</h3>
+        <h3>🐧 Arch Linux (.pkg.tar.zst)</h3>
+    <div class="steps"><ol>
+      <li><code>sudo pacman -U ./okhor-app-0.5.0-1-x86_64.pkg.tar.zst</code> (AUR-ready source in <code>packaging/arch/</code> on GitHub).</li>
+      <li>Add “Okhor Bangla” as in the tarball steps above. Remove any time with <code>sudo pacman -R okhor-app</code>.</li>
+    </ol></div>
+
+    <h3>🐧 AppImage (any distro)</h3>
+    <div class="steps"><ol>
+      <li><code>chmod +x Okhor-x86_64.AppImage && ./Okhor-x86_64.AppImage</code> — the terminal app opens.</li>
+      <li><strong>Honest bit:</strong> an AppImage cannot register a system keyboard by itself, so on first run it offers to install the IBus engine for your user (no sudo) — or run <code>./Okhor-x86_64.AppImage --install-ibus</code> any time.</li>
+      <li>Add “Okhor Bangla” as above. Needs IBus + python-gobject already installed. Prefer system-wide? Use the Arch package or .deb instead.</li>
+    </ol></div>
+
+    <h3>🪟 Windows</h3>
         <div class="os">TSF text service · Windows 10/11, 64-bit</div>
         <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.4.0.zip">⬇ Download .zip</a>
         <ul>
@@ -317,7 +334,7 @@
     </details>
     <details>
       <summary>How do I uninstall?</summary>
-      <p>Linux tarball: <code>./uninstall.sh</code>. Linux .deb: <code>sudo apt remove okhor-app</code>. Windows: run <code>unregister-okhor.cmd</code> (elevated). macOS: <code>sh uninstall.sh</code>.</p>
+      <p>Linux tarball: <code>./uninstall.sh</code>. Linux .deb: <code>sudo apt remove okhor-app</code>. Arch: <code>sudo pacman -R okhor-app</code>. AppImage: <code>rm -rf ~/.local/share/okhor ~/.local/share/ibus/component/okhor.xml</code> (+ delete the .AppImage). Windows: run <code>unregister-okhor.cmd</code> (elevated). macOS: <code>sh uninstall.sh</code>.</p>
     </details>
     <details>
       <summary>Why do I see boxes instead of Bangla letters?</summary>

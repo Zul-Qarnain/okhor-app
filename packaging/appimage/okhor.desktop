@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Okhor
+Name[bn]=অক্ষর
+GenericName=Bangla keyboard
+Comment=Type English, read Bangla - terminal app (first run offers the per-user IBus engine install)
+Exec=okhor-app
+Icon=okhor
+Terminal=true
+Categories=Utility;TextTools;
+Keywords=keyboard;bangla;input method;ibus;avro;

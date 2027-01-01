@@ -8,6 +8,10 @@ name: Release
 # releases/latest/download/<asset>; keep them stable.
 # Android ships as a debug-signed APK (no release keystore
 # secrets configured): sideloadable, honest debug build.
+# Arch ships as okhor-app-*.pkg.tar.zst (archlinux container
+# job `arch`) and a portable Okhor-x86_64.AppImage (job
+# `appimage`; per-user IBus install on first run — see
+# packaging/appimage/README.md).
 permissions:
   contents: write
 on:
@@ -140,9 +144,68 @@ jobs:
           name: okhor-android
           path: android/app/build/outputs/apk/debug/*.apk
 
+  arch:
+    # Arch package built in an archlinux:base container via
+    # docker run on the ubuntu runner: a native container: job
+    # cannot run actions/checkout there (no git in the base
+    # image), and makepkg refuses root, so the build runs as
+    # user `builder`. Blood 0.0.27 comes from the official
+    # release archive (checksum-verified), clang/lld are
+    # Blood's compiler backend (hence PKGBUILD makedepends).
+    # The committed PKGBUILD builds the v<ver> tag as-is.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download Blood 0.0.27 (checksum-verified)
+        run: |
+          mkdir -p .ci-arch/real .ci-arch/build
+          curl -fSL -o .ci-arch/blood-0.0.27-linux-x86_64.tar.gz \
+            https://github.com/anomalyco/blood/releases/download/v0.0.27/blood-0.0.27-linux-x86_64.tar.gz
+          curl -fSL -o .ci-arch/SHA256SUMS.txt \
+            https://github.com/anomalyco/blood/releases/download/v0.0.27/SHA256SUMS.txt
+          (cd .ci-arch && grep 'blood-0.0.27-linux-x86_64.tar.gz' SHA256SUMS.txt | sha256sum -c -)
+          cp packaging/arch/PKGBUILD .ci-arch/real/PKGBUILD
+          cp packaging/arch/PKGBUILD .ci-arch/build/PKGBUILD
+      - name: makepkg in archlinux container (tagged source)
+        run: |
+          docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
+            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject
+            mkdir -p /opt/blood-0.0.27
+            tar -xzf /ci/blood-0.0.27-linux-x86_64.tar.gz -C /opt/blood-0.0.27
+            /opt/blood-0.0.27/blood --version
+            useradd -m -u 1000 builder || true
+            chown -R builder:builder /ci
+            su builder -c "cd /ci/real && makepkg --printsrcinfo" > /ci/real.SRCINFO
+            diff -u /src/packaging/arch/.SRCINFO /ci/real.SRCINFO
+            su builder -c "export PATH=/opt/blood-0.0.27:\$PATH HOME=/home/builder TMPDIR=/ci/build/tmp; mkdir -p /ci/build/tmp; cd /ci/build && makepkg --noconfirm --needed"
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-arch
+          path: .ci-arch/build/okhor-app-*.pkg.tar.zst
+
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+      - run: blood build okhorapp.main -o okhor-app
+      - name: Build AppImage
+        run: sh packaging/appimage/build-appimage.sh "${{ github.ref_name }}" dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-appimage
+          path: dist/Okhor-x86_64.AppImage
+
   release:
-    needs: [linux, windows, macos, android]
-    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success'
+    needs: [linux, windows, macos, android, arch, appimage]
+    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.arch.result == 'success' && needs.appimage.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -164,9 +227,15 @@ jobs:
       - name: Checksums
         run: |
           cd dist
-          sha256sum okhor-linux-x86_64-*.tar.gz okhor-linux-x86_64_*.deb \
-                    okhor-windows-x86_64-*.zip okhor-macos-*.zip \
-                    okhor-android-arm64-*.apk > SHA256SUMS.txt
+          # Hash every asset that is present (Android stays
+          # optional; the desktop/Arch/AppImage jobs are
+          # required in the `if` above, so theirs are here).
+          for f in okhor-linux-x86_64-*.tar.gz okhor-linux-x86_64_*.deb \
+                   okhor-windows-x86_64-*.zip okhor-macos-*.zip \
+                   okhor-android-arm64-*.apk okhor-app-*.pkg.tar.zst \
+                   Okhor-x86_64.AppImage; do
+            if [ -f "$f" ]; then sha256sum "$f"; fi
+          done > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
@@ -176,5 +245,7 @@ jobs:
             dist/okhor-windows-x86_64-*.zip
             dist/okhor-macos-*.zip
             dist/okhor-android-arm64-*.apk
+            dist/okhor-app-*.pkg.tar.zst
+            dist/Okhor-x86_64.AppImage
             dist/SHA256SUMS.txt
           generate_release_notes: true

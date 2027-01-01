@@ -1,0 +1,53 @@
+# Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
+pkgname=okhor-app
+pkgver=0.5.0
+pkgrel=1
+pkgdesc="Bangla system keyboard (IBus input method) - type English, read Bangla in every app"
+arch=('x86_64')
+url="https://github.com/Zul-Qarnain/okhor-app"
+license=('MIT')
+depends=('ibus' 'python' 'python-gobject')
+makedepends=('git' 'clang' 'lld')
+optdepends=('noto-fonts-bengali: Bengali font for rendering Bangla text')
+source=("git+https://github.com/Zul-Qarnain/okhor-app.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+# Blood already emits stripped binaries; makepkg's strip stage would
+# only add temp-copy failure modes, and !debug avoids a useless
+# -debug subpackage for them.
+options=('!strip' '!debug')
+
+# NOTE: build() needs the Blood 0.0.27 toolchain on PATH. Blood is
+# not in the official Arch repos; install it from the official
+# release archive (see packaging/arch/README.md). CI does the same
+# inside an archlinux container before running makepkg.
+
+build() {
+    cd "${srcdir}/okhor-app"
+    blood pkg fetch
+    blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+    blood build okhorapp.main -o okhor-app
+}
+
+package() {
+    cd "${srcdir}/okhor-app"
+
+    # Engine + IBus shell (mirrors the .deb layout in
+    # packaging/package-linux.sh, which is the proven shape).
+    install -Dm755 bridge/libokhor.so "${pkgdir}/usr/share/okhor/libokhor.so"
+    install -Dm644 linux/okhor_engine.py linux/okhor_ibus.py linux/okhor.svg \
+        "${pkgdir}/usr/share/okhor/"
+    install -Dm755 linux/okhor-ibus-engine "${pkgdir}/usr/share/okhor/okhor-ibus-engine"
+
+    # IBus component, system-wide. Placeholders in linux/okhor.xml
+    # become the installed absolute paths.
+    install -dm755 "${pkgdir}/usr/share/ibus/component"
+    sed -e "s|@EXEC@|/usr/share/okhor/okhor-ibus-engine|" \
+        -e "s|@ICON@|/usr/share/okhor/okhor.svg|" \
+        linux/okhor.xml > "${pkgdir}/usr/share/ibus/component/okhor.xml"
+
+    # Terminal app.
+    install -Dm755 okhor-app "${pkgdir}/usr/bin/okhor-app"
+
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 packaging/linux/README.txt "${pkgdir}/usr/share/doc/${pkgname}/README.txt"
+}
