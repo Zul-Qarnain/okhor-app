@@ -1,0 +1,48 @@
+# Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
+# Okhor GUI + IBus engine for Arch/KDE/GNOME, built from a
+# local okhor-app checkout (Blood builds the engine bridge,
+# CMake/Qt6 builds the tray GUI):
+#
+#   cd packaging/linux && makepkg -si
+#
+# (Adjust srcdir below if your checkout is not ../../.. —
+# makepkg copies this PKGBUILD's dir; we reference the repo
+# two levels up, which is where this file lives.)
+pkgname=okhor-app
+pkgver=0.4.0
+pkgrel=1
+pkgdesc="Okhor — Bangla keyboard (IBus engine + Qt6 tray/settings GUI)"
+arch=('x86_64')
+url="https://github.com/Zul-Qarnain/okhor-app"
+license=('MIT')
+depends=('ibus' 'python' 'python-gobject' 'qt6-base')
+makedepends=('blood' 'cmake')
+source=()
+sha256sums=()
+options=(!strip)
+
+build() {
+    cd "$(dirname "$startdir")/.."   # repo root (packaging/linux -> packaging -> root)
+    blood pkg fetch
+    blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
+    OBJCOPY= cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-gui
+}
+
+package() {
+    cd "$(dirname "$startdir")/.."
+    install -Dm755 build-gui/okhor-gui "$pkgdir/usr/share/okhor/okhor-gui"
+    install -Dm755 bridge/libokhor.so "$pkgdir/usr/share/okhor/libokhor.so"
+    install -Dm755 linux/okhor_engine.py "$pkgdir/usr/share/okhor/okhor_engine.py"
+    install -Dm755 linux/okhor_ibus.py "$pkgdir/usr/share/okhor/okhor_ibus.py"
+    install -Dm755 linux/okhor-ibus-engine "$pkgdir/usr/share/okhor/okhor-ibus-engine"
+    install -Dm644 linux/okhor.svg "$pkgdir/usr/share/okhor/okhor.svg"
+    install -Dm755 okhor-app "$pkgdir/usr/share/okhor/okhor-app" 2>/dev/null || true
+    ln -sf /usr/share/okhor/okhor-gui "$pkgdir/usr/bin/okhor-gui" 2>/dev/null || \
+        install -Dm755 build-gui/okhor-gui "$pkgdir/usr/bin/okhor-gui"
+    install -Dm644 gui/okhor-gui.desktop "$pkgdir/usr/share/applications/okhor-gui.desktop"
+    install -Dm644 gui/okhor-gui.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/okhor-gui.svg"
+    sed -e "s|@EXEC@|/usr/share/okhor/okhor-ibus-engine|" \
+        -e "s|@ICON@|/usr/share/okhor/okhor.svg|" \
+        linux/okhor.xml > "$pkgdir/usr/share/ibus/component/okhor.xml"
+}

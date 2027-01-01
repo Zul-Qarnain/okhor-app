@@ -8,13 +8,24 @@ composition with ranked candidates, in **every app**, on
 Android (IME service) and iOS (keyboard extension,
 source build — see `ios/README.md`)**.
 
-All three platform shells drive one shared engine — the
+**GUI app (headline):** every desktop download also includes a real tray/settings
+app like Avro Keyboard / OpenBangla Keyboard — system-tray icon (অ) with layout
+menu (Avro Phonetic + five fixed layouts), Bijoy toggle, Settings and About/Quit;
+a settings window (layout, autocorrect/learn, candidate count, dark-first theme,
+learned-dictionary view/clear, typing test with live candidates and popup) and an
+optional OpenBangla-style top bar. Linux has the full Qt6 app
+(`okhor-gui`, [`gui/`](gui/README.md)); Windows ships `okhor-tray.exe` beside the
+TSF DLL; macOS adds a menu-bar extra + Settings window to the bundle. Screenshots
+(mock-ups) are on the [download page](https://zul-qarnain.github.io/okhor-app/#gui).
+
+All platform shells drive one shared engine — the
 [Okhor engine](https://github.com/Zul-Qarnain/blood-okhor)
 v0.5.0 — through a small C ABI implemented in
 [`src/bridge.blood`](src/bridge.blood) (`bridge/okhor_abi.h`):
 session new/feed/backspace/commit/candidates/layout/learn,
-UTF-8 in and out. The original terminal app (`pkg/tui`) is
-still included and working.
+UTF-8 in and out. The original terminal program (`pkg/tui`) is
+still included as **okhor-terminal (demo)** for servers/SSH — it is a demo
+surface, not the headline app anymore.
 
 ## ⬇ Download & install (no building needed)
 
@@ -47,6 +58,16 @@ blood pkg fetch
 blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
 linux/install-linux.sh          # --uninstall removes it
 ibus restart                     # install script does this if ibus exists
+```
+
+Then launch the GUI app — **“Okhor Bangla Keyboard”** in your app list (or
+`okhor-gui`): tray icon অ, settings window with a live typing test, layout
+switcher, Bijoy toggle and learned-dictionary view. Build it from source:
+
+```sh
+cmake -S gui -B build-gui && cmake --build build-gui   # needs qt6-base-dev + cmake
+QT_QPA_PLATFORM=offscreen ./build-gui/okhor-gui --smoke-test   # headless check
+./build-gui/okhor-gui --tray   # start hidden in the tray
 ```
 
 Then add the input method: **GNOME Settings → Keyboard →
@@ -82,7 +103,10 @@ language → Language & region) and switch with the language
 bar / `Win+Space`. Keys mirror Linux; **Ctrl+Alt+T** cycles
 layout. Learned pairs persist to `%LOCALAPPDATA%\Okhor\userdict.tsv`.
 The TIP dynamically loads `okhor-bridge.dll` from beside
-`okhor-tip.dll`, so keep the two together.
+`okhor-tip.dll`, so keep the two together. The Windows zip also
+includes **`okhor-tray.exe`**, the tray control centre (layout menu,
+Bijoy toggle, Settings window with typing test; `cmake -S windows`
+builds it alongside the TIP).
 
 ### macOS (InputMethodKit)
 
@@ -92,6 +116,12 @@ blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.
 macos/build-macos.sh bridge/libokhor.dylib   # swiftc, no Xcode needed
 macos/install-macos.sh                        # -> ~/Library/Input Methods
 ```
+
+The bundle includes a **menu-bar extra (অ)** — layout switch,
+Settings… and Quit — plus a Settings window with a typing test
+(`macos/Sources/SettingsWindow.swift`); the same menu is attached
+to the input method while Okhor is active, in case a macOS version
+hides status items for background IMK bundles.
 
 Add **Okhor Bangla** in System Settings → Keyboard → Input
 Sources (+ → Bangla). Keys mirror the other platforms;
@@ -133,7 +163,7 @@ No IPA is published: distribution signing needs a paid
 Apple Developer membership — see `ios/README.md` for the
 honest details and limits.
 
-### Terminal app (still works)
+### Terminal demo — okhor-terminal (demo)
 
 ```sh
 blood pkg fetch
@@ -157,7 +187,10 @@ without opening the UI. Learned pairs persist to
 | macOS IMK | swiftc in CI (`macos-latest`) | ❌ no swiftc/Mach-O toolchain on the Linux VPS | ⚠️ **not run on macOS**; build proved only by CI |
 | Android IME | Gradle + Blood ARM64 cdylib in CI (`android` job) | JVM unit tests in CI; ❌ no device/emulator here | ⚠️ **not run on a device**; debug-signed release APK (no keystore configured yet); Kotlin fallback is basics-only |
 | iOS extension | XcodeGen + Blood iOS staticlib + xcodebuild simulator in CI (`ios` job) | ❌ no macOS/Xcode on the Linux VPS | ⚠️ compile/link proved by CI only; **no IPA** without a paid Apple Developer membership |
-| Terminal app | ✅ | ✅ `blood check/lint/test` green, binary smoke | — |
+| Terminal demo (`okhor-terminal (demo)`) | ✅ | ✅ `blood check/lint/test` green, binary smoke | — |
+| Linux GUI (`okhor-gui`, Qt6) | ✅ | ✅ built + offscreen `--smoke-test` (`ami`→আমি) on this VPS; tarball install smoke-tested; CI builds it | ⚠️ not yet clicked through on a real KDE/GNOME desktop session |
+| Windows tray (`okhor-tray.exe`) | ✅ | ✅ compiles+links under MinGW here; MSVC in CI | ⚠️ not run on Windows |
+| macOS menu-bar/Settings | ✅ | ❌ no macOS toolchain here | ⚠️ CI swiftc compile only; not run on macOS |
 
 ## Fonts
 

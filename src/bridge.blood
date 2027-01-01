@@ -270,3 +270,12 @@ pub fn reset_c(handle: u64) -> i32 {
         .None => -1i32,
     }
 }
+
+/// Unicode Bangla -> legacy Bijoy bytes (as Unicode codepoints
+/// U+0080..U+00FF etc.), for GUI shells' Bijoy output toggle.
+/// Pure conversion, no session needed: `data` is the Unicode
+/// text, `out` receives the Bijoy text; returns total length.
+@export("okhor_unicode_to_bijoy")
+pub fn unicode_to_bijoy_c(data: [u8], mut out: [u8]) -> i32 {
+    copy_out(okhor.unicode_to_bijoy(to_text(data)), mut out)
+}

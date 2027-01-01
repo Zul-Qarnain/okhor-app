@@ -29,6 +29,22 @@ cp "$HERE"/engine/libokhor.so \
    "$DEST/"
 chmod +x "$DEST/okhor-ibus-engine"
 
+# GUI app (headline): tray/settings window + desktop entry.
+APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+if [ -f "$HERE/okhor-gui" ]; then
+    cp "$HERE/okhor-gui" "$DEST/"
+    chmod +x "$DEST/okhor-gui"
+    mkdir -p "$APPS_DIR" "$ICON_DIR"
+    cp "$HERE/okhor-gui.svg" "$ICON_DIR/okhor-gui.svg"
+    sed -e "s|^Exec=okhor-gui|Exec=$DEST/okhor-gui|" \
+        -e "s|^Icon=okhor-gui|Icon=$ICON_DIR/okhor-gui.svg|" \
+        "$HERE/okhor-gui.desktop" > "$APPS_DIR/okhor-gui.desktop"
+    echo "GUI app installed ('Okhor Bangla Keyboard' in your app list / tray)."
+else
+    echo "note: bundled okhor-gui not found; skipping the GUI app (IBus engine only)."
+fi
+
 sed -e "s|@EXEC@|$DEST/okhor-ibus-engine|" \
     -e "s|@ICON@|$DEST/okhor.svg|" \
     "$HERE/engine/okhor.xml" > "$COMP_DIR/okhor.xml"
@@ -57,4 +73,5 @@ echo "  1-9            pick a candidate while composing"
 echo "  Backspace      edit,  Esc cancel"
 echo "  layout         switch from the IBus panel's Okhor property"
 echo ""
-echo "A terminal app is also bundled: ./okhor-app (type in a terminal window)."
+echo "GUI app: launch 'Okhor Bangla Keyboard' (tray icon অ, settings + typing test)."
+echo "A terminal demo is also bundled: ./okhor-terminal (demo) — ./okhor-app (type in a terminal window)."

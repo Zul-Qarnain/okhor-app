@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Okhor Bangla Keyboard
+Name[bn]=অক্ষর ওখোর
+GenericName=Bangla keyboard settings
+Comment=अক্ষর Okhor — type English, read Bangla (tray + settings GUI)
+Exec=okhor-gui
+TryExec=okhor-gui
+Icon=okhor-gui
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true
+Keywords=bangla;keyboard;avro;phonteic;ibus;bangladesh;

@@ -46,10 +46,17 @@ It installs the same engine system-wide (/usr/share/okhor)
 and registers the IBus component at /usr/share/ibus/component.
 Remove it with: sudo apt remove okhor-app
 
-TERMINAL APP
-------------
+GUI APP (headline)
+------------------
+Launch "Okhor Bangla Keyboard" (tray icon অ): settings
+window with typing test, layout switcher, Bijoy toggle,
+learned-dictionary view, optional top bar. Close the window
+and it stays in the tray; quit from the tray menu.
+
+TERMINAL DEMO — okhor-terminal (demo)
+-------------------------------------
 ./okhor-app is also bundled: a full-screen terminal typing
-app (great on servers / SSH). Run it and type.
+demo (great on servers / SSH). Run it and type.
 
 Project: https://github.com/Zul-Qarnain/okhor-app
 License: MIT (engine dependencies: see NOTICE in the repo)

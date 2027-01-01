@@ -28,6 +28,16 @@ fresh download may need Gatekeeper approval:
 System Settings > Privacy & Security > "Allow anyway"
 for OkhorInputMethod if prompted. Source is on GitHub.
 
+GUI APP (headline)
+------------------
+The bundle includes a menu-bar extra (অ in the menu bar):
+layout switch (Avro Phonetic + five fixed layouts),
+Settings... and Quit. The Settings window has the usual
+controls plus a typing test with live candidates. If a
+macOS version hides the menu-bar item for this background
+input method, the same menu appears while Okhor is the
+active keyboard (input menu in the menu bar).
+
 USING IT
 --------
 Type English letters; Bangla appears as you type.

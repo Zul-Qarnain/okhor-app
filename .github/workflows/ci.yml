@@ -34,6 +34,18 @@ jobs:
           /tmp/bridge_test
       - name: IBus engine-core tests (headless)
         run: python3 linux/tests/test_engine.py
+      # Qt6 GUI (headline app): tray + settings window.
+      # Built for real here; run headless via the offscreen
+      # platform with --smoke-test (types "ami" through the
+      # real engine, expects a Bangla composition).
+      - name: Install Qt6 + CMake
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq qt6-base-dev cmake libgl1-mesa-dev
+      - name: Build Qt6 GUI
+        run: |
+          cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-gui -j
+      - name: GUI smoke test (offscreen)
+        run: QT_QPA_PLATFORM=offscreen ./build-gui/okhor-gui --smoke-test
       - name: IBus component XML validity
         run: python3 -c "import xml.etree.ElementTree as E; E.parse('linux/okhor.xml'); print('okhor.xml parses')"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -43,6 +55,7 @@ jobs:
           path: |
             bridge/libokhor.so
             okhor-app
+            build-gui/okhor-gui
 
   windows:
     # MSVC build of the TSF text input processor + the
@@ -72,6 +85,7 @@ jobs:
           path: |
             build-win/Release/okhor-tip.dll
             build-win/Release/okhor-bridge.dll
+            build-win/Release/okhor-tray.exe
             windows/register-okhor.cmd
             windows/unregister-okhor.cmd
 

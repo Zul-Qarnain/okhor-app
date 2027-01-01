@@ -99,9 +99,10 @@
 <div class="wrap">
   <div class="hero">
     <h1><span class="bn" lang="bn">অক্ষর</span> Okhor</h1>
-    <p class="lead">A free Bangla keyboard for every app on your computer.
-      Type English, read Bangla — just like Avro, but free and open source,
-      for Linux, Windows, macOS and Android.</p>
+    <p class="lead">A free Bangla keyboard for every app on your computer,
+      with a real <strong>GUI app</strong> — system-tray icon, settings window
+      and live typing test, like Avro Keyboard / OpenBangla Keyboard.
+      Type English, read Bangla — for Linux, Windows, macOS and Android.</p>
     <p class="bn-line" lang="bn">ইংরেজিতে টাইপ করুন, বাংলায় পড়ুন — সব অ্যাপে।</p>
 
     <div class="demo">
@@ -131,7 +132,7 @@
           <li>Tarball: <code>./install.sh</code> — installs for your user, nothing to compile</li>
           <li>Or the <code>.deb</code> for a system-wide install (<code>sudo apt install ./okhor-*.deb</code>)</li>
           <li>Needs IBus + python3-gi (standard on GNOME/KDE desktops)</li>
-          <li>Includes the terminal app (<code>okhor-app</code>)</li>
+          <li>Includes the <strong>GUI app</strong> (<code>okhor-gui</code>): tray icon অ, settings window, candidate popup and top bar — plus the terminal demo (<code>okhor-app</code>) for servers/SSH</li>
         </ul>
       </div>
       <div class="dcard">
@@ -140,7 +141,7 @@
         <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.4.0.zip">⬇ Download .zip</a>
         <ul>
           <li>Extract, then run <code>register-okhor.cmd</code> from an elevated Command Prompt</li>
-          <li>Both DLLs and an uninstaller script are inside</li>
+          <li>Both DLLs, the <strong>tray app</strong> (<code>okhor-tray.exe</code>: layout menu + settings window) and an uninstaller script are inside</li>
           <li>Then add “Okhor Bangla” in Language settings and switch with Win+Space</li>
         </ul>
       </div>
@@ -151,6 +152,7 @@
         <ul>
           <li>Extract, then run <code>sh install.sh</code> in Terminal</li>
           <li>Add “Okhor Bangla” in System Settings → Keyboard → Input Sources</li>
+          <li>Menu-bar extra (অ) with layout switch + Settings window included</li>
           <li>Ad-hoc signed (not notarized) — allow it in Privacy &amp; Security if Gatekeeper asks</li>
         </ul>
       </div>
@@ -177,10 +179,40 @@
     </div>
   </section>
 
+
+  <section id="gui">
+    <h2>The GUI app</h2>
+    <p class="sub">Okhor ships a proper desktop app on every OS — not just a keyboard
+      service. The tray/menu-bar icon (অ) switches layouts and toggles Bijoy output;
+      the Settings window holds the layout picker (Avro Phonetic + Probhat, National,
+      Munir Optima, Avro Easy, Bornona), autocorrect/learn, candidate count, theme
+      (dark by default), your learned dictionary, and a typing-test area with live
+      composition and clickable candidates. The keyboard itself still works in
+      <em>every</em> app via IBus (Linux), TSF (Windows) or InputMethodKit (macOS) —
+      the GUI is its control centre. (The full-screen terminal program is now just
+      a demo: <code>okhor-terminal (demo)</code>.)</p>
+    <div class="shot">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Linux — okhor-gui Settings window + tray icon (illustrated mock-up)</div>
+      <img src="shots/linux-gui-settings.png" alt="Linux GUI: dark Settings window with typing test showing ami bangla bhalobashi composing to আমি বাংলা ভালোবাশি, candidate buttons, layout/autocorrect/theme controls, and the অ tray icon in the top bar" style="max-width:100%;height:auto;display:block">
+      <div class="body">GNOME/KDE top bar shows the অ tray icon. The window’s typing test composes live (<code>ami</code> → <span lang="bn">আমি</span>), candidates are clickable, and settings below switch layout, autocorrect, candidate count, theme and Bijoy output. Close the window and Okhor stays in the tray.</div>
+    </div>
+    <div class="shot">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Windows — okhor-tray.exe tray menu + Settings window (illustrated mock-up)</div>
+      <img src="shots/windows-tray.png" alt="Windows tray app: Settings window with layout combo, autocorrect and Bijoy checkboxes, live typing test, and the tray context menu with checked Avro Phonetic layout" style="max-width:100%;height:auto;display:block">
+      <div class="body">Right-click the tray icon (or double-click it) for the layout menu, Bijoy toggle, Settings and Quit. The Settings window mirrors the Linux one, typing test included.</div>
+    </div>
+    <div class="shot">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> macOS — menu-bar extra + Settings window (illustrated mock-up)</div>
+      <img src="shots/macos-menubar.png" alt="macOS menu bar with অ Okhor status item open showing layout menu and Settings, above the Okhor Settings window with a live typing test" style="max-width:100%;height:auto;display:block">
+      <div class="body">The অ menu-bar extra offers the same layout switch and Settings window. The same menu is also attached to the input method while Okhor is the active keyboard.</div>
+    </div>
+    <p class="sub">These three images are generated mock-ups (drawn to match the real windows),
+      not photographs of a screen — real captures will replace them as people run each build.</p>
+  </section>
+
   <section id="install">
     <h2>Install — step by step</h2>
-    <p class="sub">About a minute each. Screenshots are on the way;
-      each placeholder below describes exactly what you should see.</p>
+    <p class="sub">About a minute each. The placeholders below describe exactly what you should see.</p>
 
     <h3>🐧 Linux (tarball)</h3>
     <div class="steps"><ol>
@@ -265,7 +297,7 @@
       <div class="feat"><h3>👆 Live candidates</h3><p>See Bangla compose as you type, with a ranked candidate list. Press 1–9 to pick, Space/Enter to commit.</p></div>
       <div class="feat"><h3>🧠 It learns your words</h3><p>Words you commit are remembered in your own dictionary and rank higher next time — stored only on your computer.</p></div>
       <div class="feat"><h3>🆓 Free &amp; open source (MIT)</h3><p>No ads, no accounts, no tracking. Source on GitHub; verify downloads with SHA256SUMS.txt.</p></div>
-      <div class="feat"><h3>💻 Terminal app included</h3><p>Linux downloads also bundle <code>okhor-app</code>, a full-screen terminal typing app for servers and SSH.</p></div>
+      <div class="feat"><h3>🖥️ GUI app on every desktop</h3><p>Tray icon (অ), settings window, candidate popup and a live typing test on Linux, Windows and macOS. The full-screen terminal program remains as <code>okhor-terminal (demo)</code> for servers and SSH.</p></div>
     </div>
   </section>
 

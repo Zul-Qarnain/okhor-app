@@ -32,6 +32,15 @@ they are unsigned binaries from the open-source project
 (source on GitHub). Choose "More info" > "Run anyway"
 only if you trust the download source.
 
+GUI APP (headline)
+------------------
+okhor-tray.exe is the tray control centre: right-click the
+tray icon (অ) for the layout menu (Avro Phonetic + five fixed
+layouts), Bijoy toggle, Settings and Quit. Double-click for
+the Settings window with a live typing test. Keep it next to
+okhor-bridge.dll. It is optional — the keyboard works
+without it — but it is the friendly face of Okhor.
+
 USING IT
 --------
 Type English letters; Bangla appears as you type, with a

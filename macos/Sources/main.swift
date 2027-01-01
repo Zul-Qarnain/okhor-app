@@ -15,4 +15,9 @@ let server = IMKServer(name: connectionName, bundleIdentifier: bundleId)
 // bundle Info.plist key InputMethodServerControllerClass
 // (OkhorIMKController) on first activation by a client app.
 _ = server
+// Menu-bar extra (অ) + Settings window entry points; see
+// Sources/SettingsWindow.swift. Harmless if a macOS version
+// hides status items for background IMK bundles — the IMK
+// controller's menu() carries the same entries.
+OkhorShared.shared.installStatusItem()
 CFRunLoopRun()

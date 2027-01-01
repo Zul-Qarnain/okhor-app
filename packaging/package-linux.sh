@@ -2,6 +2,8 @@
 # Build the Linux download artifacts from already-built inputs:
 #   bridge/libokhor.so          (required)
 #   okhor-app                   (optional terminal binary)
+#   build-gui/okhor-gui         (optional Qt6 GUI app; preferred
+#                                build-gui/okhor-gui, else ./okhor-gui)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
 #   packaging/package-linux.sh [v0.4.0] [outdir=dist]
@@ -41,6 +43,17 @@ if [ -f okhor-app ]; then
 else
     echo "note: okhor-app terminal binary not built; tarball ships engine only" >&2
 fi
+GUI_BIN=""
+for cand in build-gui/okhor-gui ./okhor-gui; do
+    if [ -f "$cand" ]; then GUI_BIN="$cand"; break; fi
+done
+if [ -n "$GUI_BIN" ]; then
+    cp "$GUI_BIN" "$STAGE/okhor-gui"
+    chmod +x "$STAGE/okhor-gui"
+    cp gui/okhor-gui.desktop gui/okhor-gui.svg "$STAGE/"
+else
+    echo "note: okhor-gui (Qt6 GUI) not built; tarball ships engine only — build: cmake -S gui -B build-gui && cmake --build build-gui" >&2
+fi
 
 mkdir -p "$OUT"
 tar -czf "$OUT/$NAME.tar.gz" -C "$OUT" "$NAME"
@@ -52,6 +65,9 @@ DEBROOT="$OUT/.deb-root"
 rm -rf "$DEBROOT"
 mkdir -p "$DEBROOT/usr/share/okhor" \
          "$DEBROOT/usr/share/ibus/component" \
+         "$DEBROOT/usr/share/applications" \
+         "$DEBROOT/usr/share/icons/hicolor/scalable/apps" \
+         "$DEBROOT/usr/bin" \
          "$DEBROOT/usr/share/doc/okhor-app" \
          "$DEBROOT/DEBIAN"
 cp "$STAGE"/engine/libokhor.so \
@@ -61,6 +77,14 @@ cp "$STAGE"/engine/libokhor.so \
    "$STAGE"/engine/okhor.svg \
    "$DEBROOT/usr/share/okhor/"
 [ -f "$STAGE/okhor-app" ] && cp "$STAGE/okhor-app" "$DEBROOT/usr/share/okhor/"
+if [ -f "$STAGE/okhor-gui" ]; then
+    cp "$STAGE/okhor-gui" "$DEBROOT/usr/share/okhor/"
+    chmod +x "$DEBROOT/usr/share/okhor/okhor-gui"
+    cp "$STAGE/okhor-gui" "$DEBROOT/usr/bin/okhor-gui"
+    chmod +x "$DEBROOT/usr/bin/okhor-gui"
+    cp "$STAGE/okhor-gui.desktop" "$DEBROOT/usr/share/applications/"
+    cp "$STAGE/okhor-gui.svg" "$DEBROOT/usr/share/icons/hicolor/scalable/apps/"
+fi
 sed -e "s|@EXEC@|/usr/share/okhor/okhor-ibus-engine|" \
     -e "s|@ICON@|/usr/share/okhor/okhor.svg|" \
     linux/okhor.xml > "$DEBROOT/usr/share/ibus/component/okhor.xml"
@@ -73,7 +97,7 @@ Section: utils
 Priority: optional
 Architecture: amd64
 Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
-Depends: ibus, python3, python3-gi
+Depends: ibus, python3, python3-gi, libqt6widgets6
 Homepage: https://github.com/Zul-Qarnain/okhor-app
 Description: Okhor — Bangla keyboard (IBus input method)
  Type English (Avro Phonetic, Probhat, National, Munir Optima,

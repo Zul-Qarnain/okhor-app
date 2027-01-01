@@ -36,6 +36,7 @@ extern int32_t okhor_learn(uint64_t handle, const uint8_t *typed_ptr, size_t typ
 extern int32_t okhor_reset(uint64_t handle);
 extern uint64_t okhor_session_new(const uint8_t *layout_ptr, size_t layout_len);
 extern int32_t okhor_set_layout(uint64_t handle, const uint8_t *layout_ptr, size_t layout_len);
+extern int32_t okhor_unicode_to_bijoy(const uint8_t *data_ptr, size_t data_len, uint8_t *out_ptr, size_t out_len);
 extern int32_t okhor_userdict_export(uint64_t handle, uint8_t *out_ptr, size_t out_len);
 extern int32_t okhor_userdict_import(uint64_t handle, const uint8_t *data_ptr, size_t data_len);
 

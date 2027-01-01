@@ -39,3 +39,17 @@ endif()
 add_custom_command(TARGET okhor-tip POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tip>/okhor-bridge.dll")
+
+# Okhor tray app: system-tray (অ) control centre — layout
+# menu, Bijoy toggle, Settings window with live typing
+# test. Loads okhor-bridge.dll dynamically at runtime (same
+# as the TIP), so it only needs the DLL beside the exe.
+add_executable(okhor-tray WIN32 src/okhor_tray.cpp)
+target_compile_features(okhor-tray PRIVATE cxx_std_17)
+target_link_libraries(okhor-tray PRIVATE shlwapi ole32 oleaut32 uuid shell32 user32 gdi32 comctl32)
+if(MSVC)
+    target_compile_options(okhor-tray PRIVATE /EHsc)
+endif()
+add_custom_command(TARGET okhor-tray POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tray>/okhor-bridge.dll")

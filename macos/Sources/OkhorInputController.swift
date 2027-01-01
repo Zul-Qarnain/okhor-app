@@ -150,6 +150,13 @@ class OkhorIMKController: IMKInputController {
         candidateWindow?.hide()
     }
 
+    // Menu shown for this input method: layout switch +
+    // Settings window + Quit (same menu as the menu-bar
+    // extra in main.swift / SettingsWindow.swift).
+    override func menu() -> NSMenu! {
+        return OkhorShared.shared.controllerMenu()
+    }
+
     func clearMarked(client: IMKTextInput) {
         client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0),
                              replacementRange: NSRange(location: NSNotFound, length: 0))

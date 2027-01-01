@@ -23,3 +23,4 @@ android/app/src/main/jniLibs/**/libokhor.so
 ios/lib/libokhor_ios.a
 ios/*.xcodeproj/
 ios/build/
+build-gui/
