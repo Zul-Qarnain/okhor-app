@@ -38,6 +38,7 @@ jobs:
         run: python3 -c "import xml.etree.ElementTree as E; E.parse('linux/okhor.xml'); print('okhor.xml parses')"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
+          if-no-files-found: error
           name: okhor-linux-${{ github.sha }}
           path: |
             bridge/libokhor.so
@@ -66,6 +67,7 @@ jobs:
           cmake --build build-win --config Release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
+          if-no-files-found: error
           name: okhor-windows-${{ github.sha }}
           path: |
             build-win/Release/okhor-tip.dll
@@ -90,5 +92,48 @@ jobs:
         run: macos/build-macos.sh bridge/libokhor.dylib
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
+          if-no-files-found: error
           name: okhor-macos-${{ github.sha }}
           path: build/OkhorInputMethod.app
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          android-sdk: 34
+          ndk: 27.0.12077973
+          cmake: 3.22.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - name: Locate Android NDK
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ndk="$(find "$sdk/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$ndk"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+      - name: Build Blood ARM64 cdylib
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          blood build . --target android-arm64 --emit cdylib \
+            --emit-header bridge/okhor_abi.h \
+            -o android/app/src/main/jniLibs/arm64-v8a/libokhor.so
+      - name: Test and assemble debug APK
+        uses: gradle/gradle-build-action@v3
+        with:
+          working-directory: android
+          arguments: testDebugUnitTest assembleDebug
+          gradle-version: 8.7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-android-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/*.apk

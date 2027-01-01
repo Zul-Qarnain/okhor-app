@@ -1,11 +1,13 @@
 name: Release
-# On a vX.Y.Z tag: build the terminal app + all three system
+# On a vX.Y.Z tag: build the terminal app + all system
 # keyboard shells, package per-OS download artifacts with
 # packaging/*.sh (self-contained: install script + readme,
 # no building needed by users), and attach them — plus
 # SHA256SUMS.txt — to a GitHub release. The download page
 # (docs/index.html) links to these asset names via
 # releases/latest/download/<asset>; keep them stable.
+# Android ships as a debug-signed APK (no release keystore
+# secrets configured): sideloadable, honest debug build.
 permissions:
   contents: write
 on:
@@ -32,6 +34,7 @@ jobs:
         run: sh packaging/package-linux.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
+          if-no-files-found: error
           name: okhor-linux
           path: |
             dist/okhor-linux-x86_64-*.tar.gz
@@ -63,6 +66,7 @@ jobs:
           ./packaging/windows/package-windows.ps1 -Version "${{ github.ref_name }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
+          if-no-files-found: error
           name: okhor-windows
           path: dist/okhor-windows-x86_64-*.zip
 
@@ -80,11 +84,58 @@ jobs:
         run: sh packaging/package-macos.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
+          if-no-files-found: error
           name: okhor-macos
           path: dist/okhor-macos-*.zip
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          android-sdk: 34
+          ndk: 27.0.12077973
+          cmake: 3.22.1
+      - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
+        with:
+          blood-version: 0.0.27
+      - run: blood pkg fetch
+      - name: Locate Android NDK
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ndk="$(find "$sdk/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$ndk"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+      - name: Build Blood ARM64 cdylib
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          blood build . --target android-arm64 --emit cdylib \
+            --emit-header bridge/okhor_abi.h \
+            -o android/app/src/main/jniLibs/arm64-v8a/libokhor.so
+      - name: Test and assemble debug APK
+        # Debug APK: signed with the standard debug key, no
+        # secrets needed. Revisit when a stable release
+        # keystore exists (see ANDROID-REPORT.md).
+        uses: gradle/gradle-build-action@v3
+        with:
+          working-directory: android
+          arguments: testDebugUnitTest assembleDebug
+          gradle-version: 8.7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: okhor-android
+          path: android/app/build/outputs/apk/debug/*.apk
+
   release:
-    needs: [linux, windows, macos]
+    needs: [linux, windows, macos, android]
+    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -92,12 +143,24 @@ jobs:
           pattern: okhor-*
           path: dist
           merge-multiple: true
+      - name: Rename Android APK
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          # Android job is optional in `needs` below (a failure
+          # there must not block the desktop artifacts), so the
+          # APK may be absent; name it only when present.
+          if ls dist/app-debug.apk >/dev/null 2>&1; then
+            mv dist/app-debug.apk "dist/okhor-android-arm64-$TAG_NAME.apk"
+          fi
+          ls -la dist
       - name: Checksums
         run: |
           cd dist
           sha256sum okhor-linux-x86_64-*.tar.gz okhor-linux-x86_64_*.deb \
-                    okhor-windows-x86_64-*.zip okhor-macos-*.zip > SHA256SUMS.txt
-          ls -la
+                    okhor-windows-x86_64-*.zip okhor-macos-*.zip \
+                    okhor-android-arm64-*.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -105,5 +168,6 @@ jobs:
             dist/okhor-linux-x86_64_*.deb
             dist/okhor-windows-x86_64-*.zip
             dist/okhor-macos-*.zip
+            dist/okhor-android-arm64-*.apk
             dist/SHA256SUMS.txt
           generate_release_notes: true

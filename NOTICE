@@ -3,7 +3,7 @@ Okhor App — attribution notice
 
 The application code in this repository (src/state.blood,
 src/main.blood, src/bridge.blood, tests/, linux/, windows/,
-macos/, bridge/) is original work released under the
+macos/, android/, bridge/) is original work released under the
 MIT License (see LICENSE), Copyright (c) 2026 Mohammad
 Shihab Hossain. The platform shells (IBus engine, Windows
 TSF processor, macOS InputMethodKit app) are clean-room
