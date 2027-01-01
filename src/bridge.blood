@@ -44,12 +44,24 @@ priv fn last_word_of(text: str) -> str {
 }
 
 /// Copy `text` (UTF-8) into `out`, truncated to fit; returns
-/// the full byte length of `text`.
+/// the full byte length of `text`. Truncation (v0.4.1) never
+/// splits a codepoint: if the buffer ends mid-character the
+/// partial character is dropped whole, so a small caller
+/// buffer can no longer produce a U+FFFD replacement glyph
+/// in the shell's decode (the � seen before capitalised
+/// words in KDE preedit/commit rendering).
 priv fn copy_out(text: str, mut out: [u8]) -> i32 {
     let b = std.bytes.of_str(text)
     let n: u64 = b.len()
     if n > out.len() {
         n = out.len()
+        // Back up to the lead byte of the last (partial)
+        // character; that character is dropped whole. When
+        // the buffer ends exactly on a boundary, b[n] is a
+        // lead/ascii byte and nothing is dropped.
+        while n > 0 && (b[n] & 192) == 128 {
+            n = n - 1
+        }
     }
     let i: u64 = 0
     while i < n {

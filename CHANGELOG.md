@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.4.1] — 2027-01-01
+
+Quality fix (engine v0.5.1): sentence-case and all-caps typing
+no longer commits garbage. The Arch/KDE typing test
+"Amar nam Mohammad Shihab Hossain" produced
+"আমার নামে মহাম্ম্দ ষিহাব হস্সাইন" with a tofu-like glyph
+before capitalised words; the engine now resolves case
+variants through its dictionary (see blood-okhor CHANGELOG
+0.5.1) and commits "আমার নাম মোহাম্মদ শিহাব হোসাইন" with the
+correct candidate top-1 in any case pattern.
+
+- Engine dep bumped to v0.5.1 (`package.blood`); refresh
+  `package.lock` with `blood pkg update okhor` once the
+  engine tag is pushed (the bundled `bridge/libokhor.so`
+  in dev trees is rebuilt from v0.5.1 by
+  `linux/install-linux.sh`).
+- Bridge `copy_out` (src/bridge.blood) never splits a UTF-8
+  codepoint when truncating to a caller buffer, so a small
+  shell buffer cannot yield U+FFFD replacement glyphs.
+- Tests: capitalised-name regression cases in
+  `tests/state_tests.blood` and `linux/tests/test_engine.py`.
+
 ## [0.4.0] — 2027-01-01
 
 Mobile keyboards: Okhor comes to Android as a downloadable

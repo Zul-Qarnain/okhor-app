@@ -123,7 +123,27 @@ test "theme default dark, clear operations, status line" {
     assert a.output == ""
     let line = okhorapp.state.app_status_line(a)
     assert line.contains("Okhor App ${okhorapp.state.APP_VERSION}")
-    assert line.contains("engine 0.5.0")
+    assert line.contains("engine 0.5.1")
     assert line.contains("dictionary")
     assert line.contains("Avro Phonetic")
+}
+
+test "capitalized names commit correctly any case (v0.5.1)" {
+    let cases = [
+        ("mohammad", "মোহাম্মদ"), ("Mohammad", "মোহাম্মদ"), ("MOHAMMAD", "মোহাম্মদ"),
+        ("shihab", "শিহাব"), ("Shihab", "শিহাব"), ("SHIHAB", "শিহাব"),
+        ("hossain", "হোসাইন"), ("Hossain", "হোসাইন"), ("HOSSAIN", "হোসাইন"),
+        ("amar", "আমার"), ("Amar", "আমার"), ("AMAR", "আমার"),
+    ]
+    for i in 0..cases.len() {
+        let a = okhorapp.state.app_new()
+        okhorapp.state.app_type(mut a, cases[i].0)
+        assert okhorapp.state.app_composition(a) == cases[i].1
+        assert okhorapp.state.app_candidates(a)[0] == cases[i].1
+        okhorapp.state.app_space(mut a)
+        assert a.output == "${cases[i].1} "
+    }
+    let s = okhorapp.state.app_new()
+    okhorapp.state.app_type(mut s, "Amar nam Mohammad Shihab Hossain")
+    assert okhorapp.state.app_composition(s) == "আমার নাম মোহাম্মদ শিহাব হোসাইন"
 }

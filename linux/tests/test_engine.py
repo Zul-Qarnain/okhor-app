@@ -91,6 +91,39 @@ class TestEngineCore(unittest.TestCase):
         self.assertEqual(c.layout_idx, 1)
         c.close()
 
+    def test_capitalized_names_any_case(self):
+        # v0.5.1 regression: sentence-case/all-caps typing must
+        # commit the dictionary word, never the raw scheme
+        # capital phonemes (ষিহাব, আমড়) or replacement glyphs.
+        cases = [
+            ("mohammad", "মোহাম্মদ"), ("Mohammad", "মোহাম্মদ"),
+            ("MOHAMMAD", "মোহাম্মদ"),
+            ("shihab", "শিহাব"), ("Shihab", "শিহাব"), ("SHIHAB", "শিহাব"),
+            ("hossain", "হোসাইন"), ("Hossain", "হোসাইন"),
+            ("HOSSAIN", "হোসাইন"),
+            ("amar", "আমার"), ("Amar", "আমার"), ("AMAR", "আমার"),
+        ]
+        for typed, expected in cases:
+            c = self.make()
+            r = type_word(c, typed)
+            self.assertEqual(r["preedit"], expected, typed)
+            self.assertEqual(c.candidates()[0], expected, typed)
+            for text in [r["preedit"]] + c.candidates():
+                self.assertNotIn("\ufffd", text)
+                self.assertFalse(
+                    any(0xE000 <= ord(ch) <= 0xF8FF for ch in text), text)
+            r2 = c.handle_key("space")
+            self.assertEqual(r2["commit"], expected, typed)
+            c.close()
+
+    def test_full_name_sentence(self):
+        c = self.make()
+        r = None
+        for ch in "Amar nam Mohammad Shihab Hossain":
+            r = c.handle_key(ch)
+        self.assertEqual(r["preedit"], "আমার নাম মোহাম্মদ শিহাব হোসাইন")
+        c.close()
+
     def test_not_composing_space_passes_through(self):
         c = self.make()
         r = c.handle_key("space")
