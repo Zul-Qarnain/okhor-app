@@ -31,7 +31,7 @@ targets:
     platform: iOS
     sources:
       - path: App
-    infoPlist:
+    info:
       path: App/Info.plist 
       properties:   
         CFBundleDisplayName: Okhor
@@ -51,7 +51,7 @@ targets:
     platform: iOS
     sources:
       - path: Keyboard
-    infoPlist:
+    info:
       path: Keyboard/Info.plist       
       properties:         
         CFBundleDisplayName: Okhor Bangla
