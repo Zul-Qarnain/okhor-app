@@ -32,11 +32,13 @@ targets:
     sources:
       - path: App
     infoPlist:
-      CFBundleDisplayName: Okhor
-      CFBundleName: Okhor
-      UILaunchStoryboardName: ""
-      UIApplicationSceneManifest:
-        UIApplicationSupportsMultipleScenes: true
+      path: App/Info.plist 
+      properties:   
+        CFBundleDisplayName: Okhor
+        CFBundleName: Okhor
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
     dependencies:
       - target: OkhorKeyboard
         embed: true
@@ -50,14 +52,16 @@ targets:
     sources:
       - path: Keyboard
     infoPlist:
-      CFBundleDisplayName: Okhor Bangla
-      CFBundleName: OkhorKeyboard
-      NSExtension:
-        NSExtensionAttributes:
-          IsASCIICapable: false
-          PrimaryLanguage: bn
-        NSExtensionPointIdentifier: com.apple.keyboard-service
-        NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+      path: Keyboard/Info.plist       
+      properties:         
+        CFBundleDisplayName: Okhor Bangla
+        CFBundleName: OkhorKeyboard
+        NSExtension:
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrimaryLanguage: bn
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.okhor.app.keyboard
