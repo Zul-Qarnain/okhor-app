@@ -1,12 +1,16 @@
 #!/bin/sh
 # Build the Linux download artifacts from already-built inputs:
 #   bridge/libokhor.so          (required)
-#   okhor-app                   (optional terminal binary)
-#   build-gui/okhor-gui         (optional Qt6 GUI app; preferred
-#                                build-gui/okhor-gui, else ./okhor-gui)
+#   okhor-gui                   (Blood pkg/ui GUI binary; required
+#                                by release CI — the headline app)
+#   okhor-terminal-demo         (optional pkg/tui demo binary)
+#   libwgpu_native.so           (optional; bundled next to the GUI
+#                                when found at ./libwgpu_native.so,
+#                                /usr/local/lib/, or
+#                                ~/.local/wgpu-native/lib/)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
-#   packaging/package-linux.sh [v0.5.1] [outdir=dist]
+#   packaging/package-linux.sh [v0.6.0] [outdir=dist]
 #
 # Outputs in <outdir>:
 #   okhor-linux-x86_64-<tag>/...            staged tarball tree
@@ -14,7 +18,7 @@
 #   okhor-linux-x86_64_<ver>_amd64.deb      system-wide .deb
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.5.1}"
+TAG="${1:-v0.6.0}"
 VER="${TAG#v}"
 OUT="${2:-dist}"
 
@@ -37,22 +41,34 @@ cp packaging/linux/install.sh packaging/linux/uninstall.sh \
    packaging/linux/README.txt "$STAGE/"
 chmod +x "$STAGE/install.sh" "$STAGE/uninstall.sh"
 printf '%s\n' "$TAG" > "$STAGE/VERSION"
-if [ -f okhor-app ]; then
-    cp okhor-app "$STAGE/"
-    chmod +x "$STAGE/okhor-app"
+if [ -f okhor-terminal-demo ]; then
+    cp okhor-terminal-demo "$STAGE/"
+    chmod +x "$STAGE/okhor-terminal-demo"
 else
-    echo "note: okhor-app terminal binary not built; tarball ships engine only" >&2
+    echo "note: okhor-terminal-demo not built; tarball ships without the terminal demo" >&2
 fi
-GUI_BIN=""
-for cand in build-gui/okhor-gui ./okhor-gui; do
-    if [ -f "$cand" ]; then GUI_BIN="$cand"; break; fi
-done
-if [ -n "$GUI_BIN" ]; then
-    cp "$GUI_BIN" "$STAGE/okhor-gui"
+# Blood pkg/ui GUI (headline app since v0.6.0; no Qt anywhere).
+if [ -f ./okhor-gui ]; then
+    cp ./okhor-gui "$STAGE/okhor-gui"
     chmod +x "$STAGE/okhor-gui"
     cp gui/okhor-gui.desktop gui/okhor-gui.svg "$STAGE/"
+    # Bundle the wgpu-native v29 runtime next to the binary so
+    # the GUI runs on machines without a system install; point
+    # the binary at it with patchelf when available (the ui
+    # link also records /usr/local/lib as a fallback rpath).
+    for lib in ./libwgpu_native.so /usr/local/lib/libwgpu_native.so \
+               "$HOME/.local/wgpu-native/lib/libwgpu_native.so"; do
+        if [ -f "$lib" ]; then
+            mkdir -p "$STAGE/lib"
+            cp "$lib" "$STAGE/lib/libwgpu_native.so"
+            if command -v patchelf >/dev/null 2>&1; then
+                patchelf --set-rpath '$ORIGIN/lib:/usr/local/lib' "$STAGE/okhor-gui" || true
+            fi
+            break
+        fi
+    done
 else
-    echo "note: okhor-gui (Qt6 GUI) not built; tarball ships engine only — build: cmake -S gui -B build-gui && cmake --build build-gui" >&2
+    echo "note: okhor-gui (Blood GUI) not built; tarball ships engine only — headless build still works without wgpu; build: blood build okhorapp.gui.main -o okhor-gui" >&2
 fi
 
 mkdir -p "$OUT"
@@ -76,12 +92,23 @@ cp "$STAGE"/engine/libokhor.so \
    "$STAGE"/engine/okhor-ibus-engine \
    "$STAGE"/engine/okhor.svg \
    "$DEBROOT/usr/share/okhor/"
-[ -f "$STAGE/okhor-app" ] && cp "$STAGE/okhor-app" "$DEBROOT/usr/share/okhor/"
+[ -f "$STAGE/okhor-terminal-demo" ] && cp "$STAGE/okhor-terminal-demo" "$DEBROOT/usr/share/okhor/"
 if [ -f "$STAGE/okhor-gui" ]; then
     cp "$STAGE/okhor-gui" "$DEBROOT/usr/share/okhor/"
     chmod +x "$DEBROOT/usr/share/okhor/okhor-gui"
     cp "$STAGE/okhor-gui" "$DEBROOT/usr/bin/okhor-gui"
     chmod +x "$DEBROOT/usr/bin/okhor-gui"
+    # Bundled wgpu-native runtime (see tarball staging above).
+    if [ -f "$STAGE/lib/libwgpu_native.so" ]; then
+        mkdir -p "$DEBROOT/usr/share/okhor/lib"
+        cp "$STAGE/lib/libwgpu_native.so" "$DEBROOT/usr/share/okhor/lib/"
+        if command -v patchelf >/dev/null 2>&1; then
+            patchelf --set-rpath '$ORIGIN/../share/okhor/lib:/usr/local/lib' \
+                "$DEBROOT/usr/bin/okhor-gui" || true
+            patchelf --set-rpath '$ORIGIN/lib:/usr/local/lib' \
+                "$DEBROOT/usr/share/okhor/okhor-gui" || true
+        fi
+    fi
     cp "$STAGE/okhor-gui.desktop" "$DEBROOT/usr/share/applications/"
     cp "$STAGE/okhor-gui.svg" "$DEBROOT/usr/share/icons/hicolor/scalable/apps/"
 fi
@@ -97,7 +124,7 @@ Section: utils
 Priority: optional
 Architecture: amd64
 Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
-Depends: ibus, python3, python3-gi, libqt6widgets6
+Depends: ibus, python3, python3-gi, libvulkan1, libwayland-client0, libxcb1, libxkbcommon0, libharfbuzz0b, libfontconfig1, libfreetype6
 Homepage: https://github.com/Zul-Qarnain/okhor-app
 Description: Okhor — Bangla keyboard (IBus input method)
  Type English (Avro Phonetic, Probhat, National, Munir Optima,

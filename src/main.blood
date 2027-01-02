@@ -1,16 +1,13 @@
-/// Okhor App (অক্ষর Okhor): a Bangla typing window built on
-/// Blood's first-party `pkg/tui`, over the `okhor` engine
-/// library (Avro Phonetic + five fixed layouts, ranked
-/// candidates, learned user dictionary, Bijoy conversion).
-///
-/// Why `pkg/tui` and not `pkg/ui`: `pkg/ui` (native GPU
-/// windows) builds on this Linux VPS but cannot run — there
-/// is no wgpu-native v29 renderer installed, so a `ui` binary
-/// exits 2 immediately ("built without the wgpu-native v29
-/// renderer") for both windowed and headless-render runs.
-/// `pkg/tui` renders into the user's terminal (which owns
-/// Bangla fonts/shaping) and is fully testable headless.
-/// See README.md "Why a terminal UI" for the evidence.
+/// Okhor terminal DEMO (অক্ষর Okhor): a Bangla typing
+/// window built on Blood's first-party `pkg/tui`, over
+/// the `okhor` engine library (Avro Phonetic + five fixed
+/// layouts, ranked candidates, learned user dictionary,
+/// Bijoy conversion). Since v0.6.0 the headline desktop
+/// app is the `pkg/ui` GUI in `src/gui.blood` (binary
+/// `okhor-gui`, wgpu-native v29 renderer — CI installs it
+/// and renders a headless frame); this terminal program
+/// survives ONLY as the `okhor-terminal-demo` fallback/
+/// demo binary for machines without a GPU window.
 ///
 /// Keys: printable keys type into the session; Space/Enter
 /// commits and learns; 1-6 pick a candidate; Backspace
@@ -263,10 +260,10 @@ priv fn cli_line() -> Option<str> needs { std.sys.Env } {
     let args = std.os.args()
     for i in 0..args.len() {
         if args[i] == "--help" || args[i] == "-h" {
-            return .Some("Okhor App ${okhorapp.state.APP_VERSION} (engine okhor ${okhor.version()})\n\nUsage: okhor-app [--help|--version]\n  With no flag, opens the terminal UI: type English (Avro Phonetic\n  or a fixed layout), Space commits and learns, 1-6 pick a\n  candidate, Ctrl+T layout, Ctrl+B Bijoy, Ctrl+G theme,\n  Ctrl+Y export output, Ctrl+C quit.\n  Learned pairs persist to $$OKHOR_USERDICT (default okhor-userdict.tsv).\n")
+            return .Some("Okhor terminal demo ${okhorapp.state.APP_VERSION} (engine okhor ${okhor.version()})\n\nUsage: okhor-terminal-demo [--help|--version]\n  With no flag, opens the terminal DEMO UI: type English (Avro Phonetic\n  or a fixed layout), Space commits and learns, 1-6 pick a\n  candidate, Ctrl+T layout, Ctrl+B Bijoy, Ctrl+G theme,\n  Ctrl+Y export output, Ctrl+C quit.\n  Learned pairs persist to $$OKHOR_USERDICT (default okhor-userdict.tsv).\n")
         }
         if args[i] == "--version" || args[i] == "-V" {
-            return .Some("okhor-app ${okhorapp.state.APP_VERSION}\nengine okhor ${okhor.version()}\n")
+            return .Some("okhor-terminal-demo ${okhorapp.state.APP_VERSION}\nengine okhor ${okhor.version()}\n")
         }
     }
     .None

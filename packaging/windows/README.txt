@@ -14,7 +14,7 @@ INSTALL (no building needed)
    Start menu > type "cmd" > right-click > Run as administrator.
 3. In that window, go to the extracted folder, e.g.:
 
-       cd %USERPROFILE%\Downloads\okhor-windows-x86_64-v0.5.1
+       cd %USERPROFILE%\Downloads\okhor-windows-x86_64-v0.6.0
        register-okhor.cmd
 
    This copies both DLLs to %ProgramFiles%\Okhor and
@@ -34,8 +34,9 @@ only if you trust the download source.
 
 GUI APP (headline)
 ------------------
-okhor-tray.exe is the tray control centre: right-click the
-tray icon (অ) for the layout menu (Avro Phonetic + five fixed
+okhor-gui.exe is the Blood pkg/ui GUI window (v0.6.0; the old
+C++ tray app is removed — pkg/ui has no tray API yet): compose
+field, live composition + candidates, layout menu (Avro Phonetic + five fixed
 layouts), Bijoy toggle, Settings and Quit. Double-click for
 the Settings window with a live typing test. Keep it next to
 okhor-bridge.dll. It is optional — the keyboard works

@@ -147,3 +147,55 @@ test "capitalized names commit correctly any case (v0.5.1)" {
     okhorapp.state.app_type(mut s, "Amar nam Mohammad Shihab Hossain")
     assert okhorapp.state.app_composition(s) == "আমার নাম মোহাম্মদ শিহাব হোসাইন"
 }
+
+test "gui field sync types backspaces and commits on space" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_sync_field(mut a, "ami")
+    assert okhorapp.state.app_input(a) == "ami"
+    assert okhorapp.state.app_composition(a) == "আমি"
+    // Backspace in the field arrives as shorter whole text.
+    okhorapp.state.app_sync_field(mut a, "am")
+    assert okhorapp.state.app_input(a) == "am"
+    okhorapp.state.app_sync_field(mut a, "ami")
+    // Trailing space commits+learns and clears the input.
+    okhorapp.state.app_sync_field(mut a, "ami ")
+    assert okhorapp.state.app_input(a) == ""
+    assert a.output == "আমি "
+    assert okhor.userdict_count(a.dict, "ami", "আমি") == 1
+    // Paste of a whole phrase in one edit: the inner space
+    // commits the first word; the committed word leaves the
+    // field, so the next edit starts from "bhalo".
+    let b = okhorapp.state.app_new()
+    okhorapp.state.app_sync_field(mut b, "ami bhalo")
+    assert b.output == "আমি "
+    assert okhorapp.state.app_input(b) == "bhalo"
+    assert okhorapp.state.app_composition(b) == "ভালো"
+    okhorapp.state.app_sync_field(mut b, "bhalo ")
+    assert b.output == "আমি ভালো "
+    // Paste over a selection (not extending the old input)
+    // rebuilds from scratch without duplicating commits.
+    let d = okhorapp.state.app_new()
+    okhorapp.state.app_sync_field(mut d, "dhaka")
+    okhorapp.state.app_sync_field(mut d, "ami bhalo")
+    assert d.output == "আমি "
+    assert okhorapp.state.app_input(d) == "bhalo"
+    // Clearing the field clears only the composition.
+    let c = okhorapp.state.app_new()
+    okhorapp.state.app_sync_field(mut c, "dhaka")
+    okhorapp.state.app_sync_field(mut c, "")
+    assert okhorapp.state.app_input(c) == ""
+    assert c.output == ""
+}
+
+test "gui field sync digit picks candidate" {
+    let a = okhorapp.state.app_new()
+    okhorapp.state.app_sync_field(mut a, "ami")
+    let top = okhorapp.state.app_candidates(a)[0]
+    okhorapp.state.app_sync_field(mut a, "ami1")
+    assert okhorapp.state.app_input(a) == ""
+    assert a.output == "${top} "
+    // A digit with no composition is just typed text.
+    let b = okhorapp.state.app_new()
+    okhorapp.state.app_sync_field(mut b, "a1b")
+    assert okhorapp.state.app_input(b) == "a1b"
+}

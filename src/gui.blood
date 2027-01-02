@@ -1,0 +1,313 @@
+/// Okhor GUI (অক্ষর Okhor): the desktop app, built on
+/// Blood's first-party `pkg/ui` (native GPU windows: X11/
+/// Wayland + Vulkan/wgpu on Linux, D3D12 on Windows, Metal
+/// on macOS), over the `okhor` engine library and the pure
+/// app state in `src/state.blood`.
+///
+/// This replaces the old Qt6 Widgets shell (`gui/` in
+/// v0.5.x, removed) and Windows/macOS tray shells: order
+/// v0.6.0 is ALL app code in Blood. The C ABI bridge
+/// (`src/bridge.blood`) now serves ONLY the OS IME
+/// registration shims (IBus/TSF/InputMethodKit/Android/iOS
+/// glue in `linux/`, `windows/`, `macos/`, `android/`,
+/// `ios/`); every line of app logic lives in Blood.
+///
+/// Layout of the window (single window — `pkg/ui` has no
+/// tray/status-item API, see README "Known limits"):
+///
+/// - compose field: an editable single-line field whose
+///   value is the raw keystrokes; every edit arrives as
+///   the new whole text and `app_sync_field` keeps the
+///   engine in sync (space commits+learns, 1-6 pick).
+/// - live composition line + candidate buttons.
+/// - layout switcher row (Avro Phonetic + five layouts).
+/// - settings row: Bijoy output, dark/light theme (dark
+///   is the default), copy/export, clear, quit.
+/// - committed output pane (scrollable) + status line.
+///
+/// Keys: Enter commits (when the field does not claim it);
+/// Ctrl/Cmd+T next layout, Ctrl/Cmd+B Bijoy, Ctrl/Cmd+G
+/// theme, Ctrl/Cmd+Y export, Ctrl/Cmd+U clear input,
+/// Ctrl/Cmd+Q / Esc quit. (On Linux/Windows Ctrl maps to
+/// `cmd` in `pkg/ui`, so both modifier spellings bind.)
+///
+/// Headless: `--help`/`--version` exit before any window
+/// opens; `blood test` drives `draw`/`on` through
+/// `ui.FakeShell` (see tests at the bottom of this file).
+/// On a machine without the wgpu-native v29 renderer the
+/// binary builds fine and `ui.run` returns 2 with a clear
+/// stderr line (CI installs wgpu-native v29, see
+/// `.github/workflows/ci.yml` "Install wgpu-native").
+namespace okhorapp.gui
+
+/// Front-end messages: field edits, candidate picks,
+/// layout/settings toggles and window commands.
+@derive(Eq)
+enum Msg {
+    Composed(str),
+    Pick(u64),
+    SetLayout(u64),
+    CycleLayout,
+    Commit,
+    ToggleBijoy,
+    ToggleTheme,
+    CopyExport,
+    ClearOutput,
+    ClearInput,
+    Quit,
+}
+
+/// The learned-dictionary TSV path, overridable with the
+/// OKHOR_USERDICT environment variable.
+priv fn userdict_path() -> str needs { std.sys.Env } {
+    let .Some(p) = std.sys.Env.var("OKHOR_USERDICT") else {
+        return "okhor-userdict.tsv"
+    }
+    if p == "" { "okhor-userdict.tsv" } else { p }
+}
+
+/// Load the learned dictionary from `path` when the file
+/// exists; a missing/unreadable file just starts empty.
+priv fn load_userdict(mut s: okhorapp.state.App) needs { std.sys.Fs } {
+    try {
+        let text = std.sys.Fs.read_text(s.userdict_path)?
+        okhorapp.state.app_import_userdict(mut s, text)
+        s.status = "type English, space commits (learned dictionary loaded)"
+    } catch {
+        std.sys.IoError { .. } => {
+            s.status = "no saved dictionary yet (starts empty)"
+        }
+        std.Malformed { .. } => {
+            s.status = "saved dictionary unreadable (starts empty)"
+        }
+    }
+}
+
+/// Persist the learned dictionary after a commit learned a
+/// new pair. Failures only change the status line.
+priv fn persist_userdict(mut s: okhorapp.state.App) needs { std.sys.Fs } {
+    if !s.learn_dirty {
+        return
+    }
+    s.learn_dirty = false
+    try {
+        std.sys.write_text(s.userdict_path, okhorapp.state.app_export_userdict(s))?
+    } catch {
+        std.sys.IoError { .. } => {
+            s.status = "could not write ${s.userdict_path}"
+        }
+    }
+}
+
+/// Copy/export: write the committed output (Bijoy-encoded
+/// when the Bijoy toggle is on) to okhor-output.txt.
+/// (`pkg/ui` has no text-clipboard API in the core package;
+/// ui.desktop covers files/PNGs only, so the export file
+/// remains the reliable path — same as the terminal demo.)
+priv fn copy_export(mut s: okhorapp.state.App) needs { std.sys.Fs } {
+    let text = okhorapp.state.app_copy_text(s)
+    try {
+        std.sys.write_text("okhor-output.txt", text)?
+        s.status = "copied/exported ${text.len()} bytes to okhor-output.txt"
+    } catch {
+        std.sys.IoError { .. } => {
+            s.status = "export failed (could not write okhor-output.txt)"
+        }
+    }
+}
+
+fn draw(s: okhorapp.state.App, mut v: ui.View<Msg>) {
+    let labels = okhorapp.state.layout_labels()
+    let t = if s.dark { ui.Theme.dark() } else { ui.Theme.light() }
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(16.0) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let bold = v.style(ui.Style { color: .Some(t.text) })
+    v.col("root", ui.Box { h: .Fill, gap: 10.0, style: root }) { mut v =>
+        // Shortcuts bind under both modifier spellings: on
+        // Linux/Windows `pkg/ui` maps Ctrl to `cmd`; on
+        // macOS Command is `cmd` and Control is `ctrl`.
+        v.key(.Char { ch: 116u32 }, ui.Mods { cmd: true }, .CycleLayout)
+        v.key(.Char { ch: 116u32 }, ui.Mods { ctrl: true }, .CycleLayout)
+        v.key(.Char { ch: 98u32 }, ui.Mods { cmd: true }, .ToggleBijoy)
+        v.key(.Char { ch: 98u32 }, ui.Mods { ctrl: true }, .ToggleBijoy)
+        v.key(.Char { ch: 103u32 }, ui.Mods { cmd: true }, .ToggleTheme)
+        v.key(.Char { ch: 103u32 }, ui.Mods { ctrl: true }, .ToggleTheme)
+        v.key(.Char { ch: 121u32 }, ui.Mods { cmd: true }, .CopyExport)
+        v.key(.Char { ch: 121u32 }, ui.Mods { ctrl: true }, .CopyExport)
+        v.key(.Char { ch: 117u32 }, ui.Mods { cmd: true }, .ClearInput)
+        v.key(.Char { ch: 117u32 }, ui.Mods { ctrl: true }, .ClearInput)
+        v.key(.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
+        v.key(.Char { ch: 113u32 }, ui.Mods { ctrl: true }, .Quit)
+        v.key(.Enter, ui.Mods {}, .Commit)
+        v.key(.Escape, ui.Mods {}, .Quit)
+        v.text("title", "অক্ষর  Okhor — type English, read Bangla", bold)
+        v.field(
+            "compose", "Type here (click, then type)…", okhorapp.state.app_input(s),
+            ui.FieldSpec { w: .Fill, h: .Fixed(34.0) },
+            |move val| .Composed(val),
+        )
+        v.text("composition", "→ ${okhorapp.state.app_composition(s)}", bold)
+        let cands = okhorapp.state.app_candidates(s)
+        v.row("candidates", ui.Box { gap: 6.0 }) { mut v =>
+            if cands.is_empty() {
+                v.text("no-candidates", "(candidates appear as you type)", muted)
+            }
+            for i in 0..cands.len() {
+                if i >= 6u64 { break }
+                v.button("cand-${i}", "[${i + 1u64}] ${cands[i]}", .Pick(i))
+            }
+        }
+        v.row("layouts", ui.Box { gap: 6.0 }) { mut v =>
+            for i in 0..labels.len() {
+                let mark = if i == s.layout_idx { "● ${labels[i]} ●" } else { labels[i].clone() }
+                v.button("layout-${i}", mark, .SetLayout(i))
+            }
+        }
+        v.row("controls", ui.Box { gap: 6.0 }) { mut v =>
+            v.button("commit", "Commit", .Commit)
+            let bijoy_label = if s.bijoy { "Bijoy: on" } else { "Bijoy: off" }
+            v.button("bijoy", bijoy_label, .ToggleBijoy)
+            let theme_label = if s.dark { "Theme: dark" } else { "Theme: light" }
+            v.button("theme", theme_label, .ToggleTheme)
+            v.button("export", "Copy/Export", .CopyExport)
+            v.button("clear-input", "Clear input", .ClearInput)
+            v.button("clear-output", "Clear output", .ClearOutput)
+            v.button("quit", "Quit", .Quit)
+        }
+        let pane = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(10.0), radius: 8.0 })
+        v.scroll("output", ui.Box { h: .Fixed(140.0), style: pane }) { mut v =>
+            let shown = okhorapp.state.app_display_output(s)
+            if shown == "" {
+                v.text("output-empty", "(committed Bangla appears here)", muted)
+            } else {
+                v.text("output-text", shown, bold)
+            }
+        }
+        v.text("status-line", okhorapp.state.app_status_line(s), muted)
+        v.text("status", s.status.clone(), muted)
+        v.text("hints", "Space or Enter commits · 1-6 pick a candidate · Ctrl+T layout · Ctrl+B Bijoy · Ctrl+G theme · Ctrl+Y export · Ctrl+Q quit", muted)
+    }
+}
+
+fn on(mut s: okhorapp.state.App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs } {
+    let quit = msg == .Quit
+    match msg {
+        .Composed(text) => okhorapp.state.app_sync_field(mut s, text)
+        .Pick(i) => okhorapp.state.app_pick(mut s, i)
+        .SetLayout(i) => okhorapp.state.app_set_layout(mut s, i)
+        .CycleLayout => okhorapp.state.app_cycle_layout(mut s)
+        .Commit => okhorapp.state.app_space(mut s)
+        .ToggleBijoy => okhorapp.state.app_toggle_bijoy(mut s)
+        .ToggleTheme => okhorapp.state.app_toggle_theme(mut s)
+        .CopyExport => copy_export(mut s)
+        .ClearOutput => okhorapp.state.app_clear_output(mut s)
+        .ClearInput => okhorapp.state.app_clear_input(mut s)
+        .Quit => cmds.quit()
+    }
+    if !quit {
+        persist_userdict(mut s)
+        // Keep keyboard focus in the compose field so
+        // typing never dead-ends after a button click.
+        cmds.focus(ui.key("root").child("compose"))
+    }
+    move cmds
+}
+
+/// `--help` / `--version` text handled before the window
+/// opens, so the binary is scriptable and smoke-testable
+/// headless (CI runs these plus `--headless-render`).
+priv fn cli_line() -> Option<str> needs { std.sys.Env } {
+    let args = std.os.args()
+    for i in 0..args.len() {
+        if args[i] == "--help" || args[i] == "-h" {
+            return .Some("Okhor GUI ${okhorapp.state.APP_VERSION} (engine okhor ${okhor.version()})\n\nUsage: okhor-gui [--help|--version]\n  With no flag, opens the Okhor window (Blood pkg/ui): click the\n  compose field and type English (Avro Phonetic or a fixed\n  layout), Space commits and learns, 1-6 pick a candidate,\n  Ctrl+T layout, Ctrl+B Bijoy, Ctrl+G theme, Ctrl+Y export\n  output to okhor-output.txt, Ctrl+Q quit.\n  Learned pairs persist to $$OKHOR_USERDICT (default okhor-userdict.tsv).\n  Terminal demo: okhor-terminal-demo (Blood pkg/tui).\n")
+        }
+        if args[i] == "--version" || args[i] == "-V" {
+            return .Some("okhor-gui ${okhorapp.state.APP_VERSION}\nengine okhor ${okhor.version()}\n")
+        }
+    }
+    .None
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, std.sys.Host, std.os.Libc, std.os.ExitCleanup } {
+        if cli_line() is .Some(text) {
+            let printed = try { std.sys.Stdio.write_out(text)?; true } catch { std.sys.IoError { .. } => false }
+            return if printed { 0u8 } else { 1u8 }
+        }
+        let state = okhorapp.state.app_new()
+        state.userdict_path = userdict_path()
+        load_userdict(mut state)
+        // Dark by default (`app_new` starts dark; the
+        // window opens with the dark token theme). Scene
+        // capacity 512: this window declares well over
+        // `ui.run`'s default 64 live nodes (candidates,
+        // layouts, controls, field internals), so run via
+        // `Window.run_with` with an explicitly sized scene.
+        // Returns 2 when no window/renderer could open
+        // (e.g. wgpu-native v29 not installed — see README).
+        let sh = ui.Window.open(640.0, 520.0, "Okhor", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+        if !sh.is_open() { return 2u8 }
+        defer sh.close()
+        let scene = ui.Scene.open<Msg>(512, 640.0, 520.0)
+        ui.Window.run_with(mut sh, mut scene, mut state, 16, draw, on)
+        0u8
+    }
+}
+
+test "gui draw shows title field candidates and status" {
+    let s = okhorapp.state.app_new()
+    let w = ui.Scene.open<Msg>(512, 640.0, 520.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let title = ui.key("root").child("title")
+    assert w.slab.shown.find(title) is .Some(_)
+    assert w.slab.shown.find(ui.key("root").child("compose")) is .Some(_)
+    assert w.slab.shown.find(ui.key("root").child("layouts").child("layout-0")) is .Some(_)
+    assert w.slab.shown.find(ui.key("root").child("controls").child("bijoy")) is .Some(_)
+}
+
+test "gui field edit composes and space commits" {
+    provide { std.sys.MemFs } {
+    let s = okhorapp.state.app_new()
+    let w = ui.Scene.open<Msg>(512, 640.0, 520.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    // Drive the same message the field sends on each edit.
+    let cmds = ui.Cmds.new<Msg>()
+    let _ = on(mut s, .Composed("ami"), cmds)
+    assert okhorapp.state.app_input(s) == "ami"
+    assert okhorapp.state.app_composition(s) == "আমি"
+    let cmds = ui.Cmds.new<Msg>()
+    let _ = on(mut s, .Composed("ami "), cmds)
+    assert okhorapp.state.app_input(s) == ""
+    assert s.output == "আমি "
+    }
+}
+
+test "gui candidate pick layout switch and toggles" {
+    provide { std.sys.MemFs } {
+    let s = okhorapp.state.app_new()
+    let w = ui.Scene.open<Msg>(512, 640.0, 520.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let cmds = ui.Cmds.new<Msg>()
+    let _ = on(mut s, .Composed("bhalo"), cmds)
+    assert okhorapp.state.app_composition(s) == "ভালো"
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let cand0 = ui.key("root").child("candidates").child("cand-0")
+    let .Some(_crow) = w.slab.shown.find(cand0) else { assert false; return }
+    w.input_with(mut s, .Activate { id: cand0 }, draw, on)
+    assert s.output == "ভালো "
+    w.input_with(mut s, .Activate { id: ui.key("root").child("layouts").child("layout-1") }, draw, on)
+    assert s.layout_idx == 1u64
+    assert okhor.session_layout(s.sess) == "probhat"
+    let bijoy_id = ui.key("root").child("controls").child("bijoy")
+    let .Some(_brow) = w.slab.shown.find(bijoy_id) else { assert false; return }
+    w.input_with(mut s, .Activate { id: bijoy_id }, draw, on)
+    assert s.bijoy
+    w.input_with(mut s, .Activate { id: ui.key("root").child("controls").child("theme") }, draw, on)
+    assert !s.dark
+    }
+}

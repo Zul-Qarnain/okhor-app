@@ -15,7 +15,7 @@
 namespace okhorapp.state
 
 /// Application version (the app, not the engine library).
-pub const APP_VERSION: str = "0.5.1"
+pub const APP_VERSION: str = "0.6.0"
 
 /// Fixed layout names understood by the engine session API,
 /// in switcher order: Avro Phonetic first, then the five
@@ -227,4 +227,72 @@ pub fn app_export_userdict(a: App) -> str {
 /// learned-pair count, active layout and output encoding.
 pub fn app_status_line(a: App) -> str {
     "Okhor App ${APP_VERSION} · engine ${okhor.version()} · dictionary ${okhor.dictionary_count()} words · learned ${okhor.userdict_len(a.dict)} · ${layout_labels()[a.layout_idx]}${if a.bijoy { " · Bijoy" } else { "" }}"
+}
+
+/// Sync the session from a GUI text field's full contents
+/// (the `pkg/ui` front end owns an editable field whose value
+/// IS the raw input; every keystroke/backspace/paste arrives
+/// as the new whole text). Rules, mirroring the terminal
+/// demo's key handling so both front ends behave identically:
+///
+/// - A trailing fresh digit `1`-`6` appended to the current
+///   input while candidates exist picks that candidate
+///   (the usual IME candidate trade-off).
+/// - Text that extends the current input (the normal typing
+///   and paste-append flow, since the field always shows
+///   exactly the current input) processes only the appended
+///   suffix: spaces commit+learn, other chunks feed raw.
+/// - Any other edit (backspace, select-all replace, paste
+///   over a selection) rebuilds the composition from
+///   scratch: reset, then re-feed word by word with spaces
+///   committing. The rebuilt text never repeats words that
+///   were already committed, because those left the field
+///   when they committed.
+/// - A trailing space commits the last word and leaves the
+///   input empty, so the field clears itself.
+pub fn app_sync_field(mut a: App, text: str) {
+    let old = okhor.session_input(a.sess)
+    let tb = std.bytes.of_str(text)
+    let ob = std.bytes.of_str(old)
+    let extends = tb.len() >= ob.len()
+    if extends {
+        let i: u64 = 0
+        while i < ob.len() {
+            if tb[i] != ob[i] {
+                extends = false
+            }
+            i = i + 1
+        }
+    }
+    if extends && tb.len() == ob.len() + 1 && old != "" {
+        let last = tb[tb.len() - 1]
+        if last >= 49 && last <= 54 {
+            let cands = okhor.session_candidates_with(a.sess, a.dict)
+            if !cands.is_empty() {
+                let idx: u64 = (last - 49).to_u64()
+                app_pick(mut a, idx)
+                return
+            }
+        }
+    }
+    let start: u64 = 0
+    if extends {
+        start = ob.len()
+    } else {
+        okhor.session_reset(mut a.sess)
+    }
+    let i: u64 = start
+    while i <= tb.len() {
+        if i == tb.len() || tb[i] == 32 {
+            if i > start {
+                let word = text[start..i].clone()
+                let _ = okhor.session_feed(mut a.sess, word)
+            }
+            if i < tb.len() {
+                app_space(mut a)
+            }
+            start = i + 1
+        }
+        i = i + 1
+    }
 }

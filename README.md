@@ -8,24 +8,29 @@ composition with ranked candidates, in **every app**, on
 Android (IME service) and iOS (keyboard extension,
 source build — see `ios/README.md`)**.
 
-**GUI app (headline):** every desktop download also includes a real tray/settings
-app like Avro Keyboard / OpenBangla Keyboard — system-tray icon (অ) with layout
-menu (Avro Phonetic + five fixed layouts), Bijoy toggle, Settings and About/Quit;
-a settings window (layout, autocorrect/learn, candidate count, dark-first theme,
-learned-dictionary view/clear, typing test with live candidates and popup) and an
-optional OpenBangla-style top bar. Linux has the full Qt6 app
-(`okhor-gui`, [`gui/`](gui/README.md)); Windows ships `okhor-tray.exe` beside the
-TSF DLL; macOS adds a menu-bar extra + Settings window to the bundle. Screenshots
-(mock-ups) are on the [download page](https://zul-qarnain.github.io/okhor-app/#gui).
+**GUI app (headline, v0.6.0 — ALL Blood):** every desktop download also includes
+the Okhor window built on Blood's first-party `pkg/ui` (native GPU windows —
+wgpu/Vulkan on Linux, D3D12 on Windows, Metal on macOS): compose field with live
+Bangla composition and candidate buttons, layout switcher (Avro Phonetic + five
+fixed layouts), Bijoy toggle, dark/light theme (dark first), copy/export,
+clear-input/output, committed-output pane and status line — see
+[`src/gui.blood`](src/gui.blood) and [`gui/`](gui/README.md). The v0.5.x Qt6/C++
+tray shells (Linux `okhor-gui`, Windows `okhor-tray.exe`, macOS menu-bar extra)
+are **removed**; `pkg/ui` has no tray/status-item API yet, so v0.6.0 is a
+window, not a tray icon (see Known limits). Screenshots (mock-ups) are on the
+[download page](https://zul-qarnain.github.io/okhor-app/#gui).
 
 All platform shells drive one shared engine — the
 [Okhor engine](https://github.com/Zul-Qarnain/blood-okhor)
 v0.5.1 — through a small C ABI implemented in
 [`src/bridge.blood`](src/bridge.blood) (`bridge/okhor_abi.h`):
 session new/feed/backspace/commit/candidates/layout/learn,
-UTF-8 in and out. The original terminal program (`pkg/tui`) is
-still included as **okhor-terminal (demo)** for servers/SSH — it is a demo
-surface, not the headline app anymore.
+UTF-8 in and out. Since v0.6.0 the bridge serves **only** the
+OS IME registration shims (IBus/TSF/InputMethodKit/Android/iOS
+glue); all app logic is Blood (`src/state.blood` +
+`src/gui.blood`). The terminal program (`pkg/tui`) remains as
+**okhor-terminal-demo** for servers/SSH and machines without a
+GPU window — a demo surface, not the headline app.
 
 ## ⬇ Download & install (no building needed)
 
@@ -34,12 +39,12 @@ surface, not the headline app anymore.
 
 | Your system | Download | Install |
 | --- | --- | --- |
-| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.5.1.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.5.1_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
-| 🐧 Arch Linux | [.pkg.tar.zst](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.5.1-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./okhor-app-*.pkg.tar.zst` (AUR-ready files in `packaging/arch/`), then add **Okhor Bangla** as below |
+| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.6.0.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.6.0_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
+| 🐧 Arch Linux | [.pkg.tar.zst](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.6.0-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./okhor-app-*.pkg.tar.zst` (AUR-ready files in `packaging/arch/`), then add **Okhor Bangla** as below |
 | 🐧 Any distro (AppImage) | [Okhor-x86_64.AppImage](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/Okhor-x86_64.AppImage) | Run it; first run offers the per-user IBus install (an AppImage cannot register a system keyboard — see `packaging/appimage/README.md`) |
-| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.5.1.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
-| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.5.1.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
-| 🤖 Android | [.apk](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.5.1.apk) | Sideload the APK (Android 9+, ARM64), then enable **Okhor Bangla** in Settings → Languages & input → On-screen keyboard. Debug-signed build for now |
+| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.6.0.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
+| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.6.0.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
+| 🤖 Android | [.apk](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.6.0.apk) | Sideload the APK (Android 9+, ARM64), then enable **Okhor Bangla** in Settings → Languages & input → On-screen keyboard. Debug-signed build for now |
 | 🍎 iOS | — no IPA — | **No download yet, honestly:** iOS keyboards need a signed build and distribution signing needs a paid Apple Developer membership. Build from source on a Mac — see `ios/README.md` |
 
 Each download is self-contained (engine + installer + README
@@ -63,28 +68,32 @@ ibus restart                     # install script does this if ibus exists
 ```
 
 Then launch the GUI app — **“Okhor Bangla Keyboard”** in your app list (or
-`okhor-gui`): tray icon অ, settings window with a live typing test, layout
-switcher, Bijoy toggle and learned-dictionary view. Build it from source:
+`okhor-gui`): the Blood `pkg/ui` window with compose field, live composition +
+candidates, layout switcher, Bijoy toggle, theme (dark default), export and
+learned-dictionary status. Build it from source (needs clang 19+, Wayland/XCB/
+xkbcommon/FreeType/HarfBuzz/Fontconfig dev packages, a Vulkan driver and
+wgpu-native v29 — CI installs all of these and renders a headless frame; see
+`gui/README.md`):
 
 ```sh
-cmake -S gui -B build-gui && cmake --build build-gui   # needs qt6-base-dev + cmake
-QT_QPA_PLATFORM=offscreen ./build-gui/okhor-gui --smoke-test   # headless check
-./build-gui/okhor-gui --tray   # start hidden in the tray
+blood build okhorapp.gui.main -o okhor-gui
+./okhor-gui --version
+xvfb-run -a ./okhor-gui --headless-render /tmp/okhor.png --frames 2   # GPU smoke
 ```
 
 Then add the input method: **GNOME Settings → Keyboard →
 Input Sources → + → Bangla → Okhor Bangla** (or your desktop's
 IBus settings, engine `okhor`).
 
-**Arch package:** `sudo pacman -U okhor-app-0.5.1-1-x86_64.pkg.tar.zst`
+**Arch package:** `sudo pacman -U okhor-app-0.6.0-1-x86_64.pkg.tar.zst`
 from the release page, or build the AUR-ready files in
 `packaging/arch/` (`makepkg -si` there; needs Blood 0.0.27 +
 clang/lld — see `packaging/arch/README.md`). Installs the same
 `/usr/share/okhor` engine + system IBus component as the
-`.deb`, plus `/usr/bin/okhor-app`.
+`.deb`, plus `/usr/bin/okhor-gui` (Blood GUI) and the `/usr/share/okhor/okhor-terminal-demo` demo.
 
-**AppImage:** `Okhor-x86_64.AppImage` bundles the terminal app
-and engine files. It cannot register a system keyboard by
+**AppImage:** `Okhor-x86_64.AppImage` bundles the Blood GUI
+app (plus the terminal demo) and engine files. It cannot register a system keyboard by
 itself, so first run offers a per-user install to
 `~/.local/share/okhor` (+ `~/.local/share/ibus/component`),
 or run `./Okhor-x86_64.AppImage --install-ibus` any time.
@@ -120,9 +129,9 @@ bar / `Win+Space`. Keys mirror Linux; **Ctrl+Alt+T** cycles
 layout. Learned pairs persist to `%LOCALAPPDATA%\Okhor\userdict.tsv`.
 The TIP dynamically loads `okhor-bridge.dll` from beside
 `okhor-tip.dll`, so keep the two together. The Windows zip also
-includes **`okhor-tray.exe`**, the tray control centre (layout menu,
-Bijoy toggle, Settings window with typing test; `cmake -S windows`
-builds it alongside the TIP).
+includes **`okhor-gui.exe`**, the Blood `pkg/ui` GUI (D3D12;
+`blood build okhorapp.gui.main -o okhor-gui.exe`). The old C++
+`okhor-tray.exe` is removed in v0.6.0.
 
 ### macOS (InputMethodKit)
 
@@ -133,11 +142,11 @@ macos/build-macos.sh bridge/libokhor.dylib   # swiftc, no Xcode needed
 macos/install-macos.sh                        # -> ~/Library/Input Methods
 ```
 
-The bundle includes a **menu-bar extra (অ)** — layout switch,
-Settings… and Quit — plus a Settings window with a typing test
-(`macos/Sources/SettingsWindow.swift`); the same menu is attached
-to the input method while Okhor is active, in case a macOS version
-hides status items for background IMK bundles.
+The IMK bundle is now a minimal registration shim (layout
+menu on the input method; the Swift menu-bar extra / Settings
+window are removed in v0.6.0). The settings GUI is the Blood
+`pkg/ui` binary **`okhor-gui`** (Metal) shipped in the same
+zip: `blood build okhorapp.gui.main -o okhor-gui`.
 
 Add **Okhor Bangla** in System Settings → Keyboard → Input
 Sources (+ → Bangla). Keys mirror the other platforms;
@@ -179,12 +188,12 @@ No IPA is published: distribution signing needs a paid
 Apple Developer membership — see `ios/README.md` for the
 honest details and limits.
 
-### Terminal demo — okhor-terminal (demo)
+### Terminal demo — okhor-terminal-demo (demo only)
 
 ```sh
 blood pkg fetch
 blood run okhorapp.main
-# or: blood build okhorapp.main -o okhor-app && ./okhor-app
+# or: blood build okhorapp.main -o okhor-terminal-demo && ./okhor-terminal-demo
 ```
 
 Type English, Space commits + learns, 1–6 pick, Ctrl+T layout,
@@ -203,10 +212,10 @@ without opening the UI. Learned pairs persist to
 | macOS IMK | swiftc in CI (`macos-latest`) | ❌ no swiftc/Mach-O toolchain on the Linux VPS | ⚠️ **not run on macOS**; build proved only by CI |
 | Android IME | Gradle + Blood ARM64 cdylib in CI (`android` job) | JVM unit tests in CI; ❌ no device/emulator here | ⚠️ **not run on a device**; debug-signed release APK (no keystore configured yet); Kotlin fallback is basics-only |
 | iOS extension | XcodeGen + Blood iOS staticlib + xcodebuild simulator in CI (`ios` job) | ❌ no macOS/Xcode on the Linux VPS | ⚠️ compile/link proved by CI only; **no IPA** without a paid Apple Developer membership |
-| Terminal demo (`okhor-terminal (demo)`) | ✅ | ✅ `blood check/lint/test` green, binary smoke | — |
-| Linux GUI (`okhor-gui`, Qt6) | ✅ | ✅ built + offscreen `--smoke-test` (`ami`→আমি) on this VPS; tarball install smoke-tested; CI builds it | ⚠️ not yet clicked through on a real KDE/GNOME desktop session |
-| Windows tray (`okhor-tray.exe`) | ✅ | ✅ compiles+links under MinGW here; MSVC in CI | ⚠️ not run on Windows |
-| macOS menu-bar/Settings | ✅ | ❌ no macOS toolchain here | ⚠️ CI swiftc compile only; not run on macOS |
+| Terminal demo (`okhor-terminal-demo`, pkg/tui) | ✅ | ✅ `blood check/lint/test` green, binary smoke | demo only — the GUI is the headline app since v0.6.0 |
+| Desktop GUI (`okhor-gui`, Blood pkg/ui) | ✅ Linux here + CI (wgpu v29); Windows/macOS in CI | ✅ `blood test` FakeShell tests; real headless GPU render (`--headless-render`, lavapipe) on this VPS; Linux tarball/deb contents verified with bundled wgpu lib | ⚠️ not yet clicked through on a real KDE/GNOME/Windows/Mac desktop; Bangla glyphs need a Bengali font reachable by the host font stack (tofu on this VPS's DejaVu-only default) |
+| Windows TSF shim + `okhor-gui.exe` | CI (MSVC) | ❌ no Windows here | ⚠️ compile/link proved by CI only; tray exe removed in v0.6.0 |
+| macOS IMK shim + `okhor-gui` | CI (swiftc + Blood/Metal) | ❌ no macOS toolchain here | ⚠️ CI compile only; Swift settings window removed in v0.6.0 |
 
 ## Fonts
 
@@ -240,7 +249,17 @@ Files the shells write: per-user learned dictionary (Android: the app's private 
 the terminal app only, `okhor-userdict.tsv` /
 `okhor-output.txt` in the working directory.
 
-## Honest limits (v0.5.1)
+## Honest limits (v0.6.0)
+
+- **No tray/top-bar:** Blood `pkg/ui` (0.0.27) has no
+  system-tray/status-item API, no Linux screen-reader support
+  and no Wayland IME, so the GUI is a regular window on every
+  OS (the v0.5.x Qt tray / Windows tray / macOS menu-bar
+  extra are gone). Linux GUI needs the wgpu-native v29
+  renderer + Vulkan driver; release tarballs/debs bundle
+  `libwgpu_native.so`, and without it the window exits 2
+  while `--help`/`--version` still work. Bangla glyphs need
+  a Bengali font in the host fontconfig fallback chain.
 
 - Number keys 1–9 pick candidates while composing, so a word
   cannot *start* with those digits (the usual IME trade-off).

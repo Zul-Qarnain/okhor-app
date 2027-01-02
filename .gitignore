@@ -31,3 +31,5 @@ packaging/arch/src/
 packaging/arch/okhor-app-*.pkg.tar.zst
 packaging/arch/okhor-app-*.tar.gz
 .ci-arch/
+okhor-gui
+okhor-terminal-demo

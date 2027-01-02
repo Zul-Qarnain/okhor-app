@@ -1,15 +1,21 @@
 #!/bin/sh
 # Build Okhor-x86_64.AppImage from already-built inputs:
 #   bridge/libokhor.so   (required)
-#   okhor-app            (required terminal binary)
+#   okhor-gui            (required Blood pkg/ui GUI binary)
+#   okhor-terminal-demo  (optional pkg/tui demo binary)
+#   libwgpu_native.so    (optional; bundled into usr/lib when
+#                         found at ./, /usr/local/lib/, or
+#                         ~/.local/wgpu-native/lib/)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
-#   packaging/appimage/build-appimage.sh [v0.5.1] [outdir=dist] [--dry-run]
+#   packaging/appimage/build-appimage.sh [v0.6.0] [outdir=dist] [--dry-run]
 #   DRY_RUN=1 sh packaging/appimage/build-appimage.sh [tag] [outdir]
 #
 # AppDir contents:
-#   AppRun                                  first-run IBus offer + terminal app
-#   usr/bin/okhor-app                       terminal app
+#   AppRun                                  first-run IBus offer + GUI app
+#   usr/bin/okhor-gui                       Blood pkg/ui GUI app
+#   usr/bin/okhor-terminal-demo             terminal demo (optional)
+#   usr/lib/libwgpu_native.so               wgpu runtime (when built)
 #   usr/bin/okhor-install-ibus              per-user IBus install helper
 #   usr/share/okhor/{libokhor.so,*.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #   okhor.desktop, okhor.svg                AppImage integration
@@ -20,7 +26,7 @@
 # (run with --appimage-extract-and-run, so no FUSE needed in CI).
 set -eu
 cd "$(dirname "$0")/../.."
-TAG="v0.5.1"
+TAG="v0.6.0"
 OUT="dist"
 DRY_RUN="${DRY_RUN:-}"
 for arg in "$@"; do
@@ -36,9 +42,9 @@ done
     echo "  blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so" >&2
     exit 1
 }
-[ -f okhor-app ] || {
-    echo "error: okhor-app terminal binary missing — build it first:" >&2
-    echo "  blood build okhorapp.main -o okhor-app" >&2
+[ -f okhor-gui ] || {
+    echo "error: okhor-gui Blood GUI binary missing — build it first:" >&2
+    echo "  blood build okhorapp.gui.main -o okhor-gui" >&2
     exit 1
 }
 
@@ -55,8 +61,20 @@ cp bridge/libokhor.so \
    linux/okhor.xml linux/okhor.svg \
    "$APPDIR/usr/share/okhor/"
 chmod +x "$APPDIR/usr/share/okhor/okhor-ibus-engine"
-cp okhor-app "$APPDIR/usr/bin/okhor-app"
-chmod +x "$APPDIR/usr/bin/okhor-app"
+cp okhor-gui "$APPDIR/usr/bin/okhor-gui"
+chmod +x "$APPDIR/usr/bin/okhor-gui"
+if [ -f okhor-terminal-demo ]; then
+    cp okhor-terminal-demo "$APPDIR/usr/bin/okhor-terminal-demo"
+    chmod +x "$APPDIR/usr/bin/okhor-terminal-demo"
+fi
+for lib in ./libwgpu_native.so /usr/local/lib/libwgpu_native.so \
+           "$HOME/.local/wgpu-native/lib/libwgpu_native.so"; do
+    if [ -f "$lib" ]; then
+        mkdir -p "$APPDIR/usr/lib"
+        cp "$lib" "$APPDIR/usr/lib/libwgpu_native.so"
+        break
+    fi
+done
 cp packaging/appimage/install-ibus.sh "$APPDIR/usr/bin/okhor-install-ibus"
 chmod +x "$APPDIR/usr/bin/okhor-install-ibus"
 cp packaging/appimage/okhor.desktop "$APPDIR/okhor.desktop"
@@ -70,21 +88,28 @@ cp packaging/appimage/README-appimage.txt "$APPDIR/usr/share/doc/okhor/README.tx
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 # Okhor AppImage entry point.
-#   (no args)        terminal app; on first run (no per-user IBus
+#   (no args)        Blood GUI app; on first run (no per-user IBus
 #                    component yet) offer the per-user install
+#   --terminal       the pkg/tui terminal demo instead
 #   --install-ibus / install-ibus   just do the per-user install
-#   anything else    passed through to the terminal app
+#   anything else    passed through to the GUI app
 set -eu
 HERE="${APPDIR:-}"
 if [ -z "$HERE" ]; then
     HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 fi
 export PATH="$HERE/usr/bin:$PATH"
+# Bundled wgpu-native runtime (usr/lib) for the pkg/ui GUI.
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 case "${1:-}" in
     --install-ibus|install-ibus)
         shift
         exec okhor-install-ibus "$@"
+        ;;
+    --terminal)
+        shift
+        exec okhor-terminal-demo "$@"
         ;;
 esac
 
@@ -105,7 +130,7 @@ if [ ! -f "$COMP" ]; then
     echo ""
 fi
 
-exec okhor-app "$@"
+exec okhor-gui "$@"
 EOF
 chmod +x "$APPDIR/AppRun" "$APPDIR/usr/bin/okhor-install-ibus"
 

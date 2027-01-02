@@ -14,14 +14,41 @@ jobs:
         with:
           blood-version: 0.0.27
       - run: blood pkg fetch
+      # Blood pkg/ui GUI deps: headers/libs for Wayland/XCB/
+      # xkbcommon/FreeType/HarfBuzz/Fontconfig plus the real
+      # wgpu-native v29 renderer. Installed into /usr/local
+      # because Blood's native sandbox refuses -I paths outside
+      # a package root (the BLOOD_CC wrapper in pkg/ui's README
+      # is rejected by blood 0.0.27 with "outside package root";
+      # /usr/local/include + /usr/local/lib is the path the ui
+      # FFI link already searches). mesa-vulkan-drivers gives
+      # lavapipe (software Vulkan) for the headless smoke.
+      - name: Install GUI deps + wgpu-native v29
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers xvfb patchelf
+          curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+          sudo python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+          sudo cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
+          sudo cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
+          sudo ldconfig
+          ls /usr/local/include/webgpu/webgpu.h /usr/local/lib/libwgpu_native.so
       - run: blood check
       - run: blood lint
       - run: blood test
-      # The interactive TUI is never run in CI (no tty/GPU);
-      # draw/key handling is covered headless by the
-      # tui.TestApp tests in src/main.blood. What CI can run
-      # for real: build the binary and smoke its CLI flags.
-      - run: blood build okhorapp.main -o okhor-app && ./okhor-app --help && ./okhor-app --version
+      # The interactive GUI/demo are never clicked through in
+      # CI (no display); draw/key handling is covered headless
+      # by FakeShell/TestApp tests (src/gui.blood, src/main.blood).
+      # What CI runs for real: build both binaries, smoke CLI
+      # flags, and render one real GUI frame headless through
+      # wgpu/Vulkan (lavapipe) under Xvfb.
+      - run: blood build okhorapp.gui.main -o okhor-gui && ./okhor-gui --help && ./okhor-gui --version
+      - run: blood build okhorapp.main -o okhor-terminal-demo && ./okhor-terminal-demo --help && ./okhor-terminal-demo --version
+      - name: GUI headless render smoke (wgpu + lavapipe + Xvfb)
+        run: |
+          VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
+            xvfb-run -a ./okhor-gui --headless-render /tmp/okhor-gui.png --frames 2
+          test -s /tmp/okhor-gui.png
       # Engine C ABI bridge: build the shared library, run the
       # C test (ami -> আমি through the ABI), then the IBus
       # engine-core tests headless (no gi/IBus needed there).
@@ -34,18 +61,6 @@ jobs:
           /tmp/bridge_test
       - name: IBus engine-core tests (headless)
         run: python3 linux/tests/test_engine.py
-      # Qt6 GUI (headline app): tray + settings window.
-      # Built for real here; run headless via the offscreen
-      # platform with --smoke-test (types "ami" through the
-      # real engine, expects a Bangla composition).
-      - name: Install Qt6 + CMake
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq qt6-base-dev cmake libgl1-mesa-dev
-      - name: Build Qt6 GUI
-        run: |
-          cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-gui -j
-      - name: GUI smoke test (offscreen)
-        run: QT_QPA_PLATFORM=offscreen ./build-gui/okhor-gui --smoke-test
       - name: IBus component XML validity
         run: python3 -c "import xml.etree.ElementTree as E; E.parse('linux/okhor.xml'); print('okhor.xml parses')"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -54,8 +69,8 @@ jobs:
           name: okhor-linux-${{ github.sha }}
           path: |
             bridge/libokhor.so
-            okhor-app
-            build-gui/okhor-gui
+            okhor-gui
+            okhor-terminal-demo
 
   arch:
     # Arch package proof-build in an archlinux:base container
@@ -101,7 +116,12 @@ jobs:
       - name: makepkg in archlinux container (local tarball)
         run: |
           docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
-            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject
+            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb xkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
+            curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+            python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+            cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
+            cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
+            ldconfig
             mkdir -p /opt/blood-0.0.27
             tar -xzf /ci/blood-0.0.27-linux-x86_64.tar.gz -C /opt/blood-0.0.27
             /opt/blood-0.0.27/blood --version
@@ -128,8 +148,28 @@ jobs:
         with:
           blood-version: 0.0.27
       - run: blood pkg fetch
+      # Blood pkg/ui GUI deps: headers/libs for Wayland/XCB/
+      # xkbcommon/FreeType/HarfBuzz/Fontconfig plus the real
+      # wgpu-native v29 renderer. Installed into /usr/local
+      # because Blood's native sandbox refuses -I paths outside
+      # a package root (the BLOOD_CC wrapper in pkg/ui's README
+      # is rejected by blood 0.0.27 with "outside package root";
+      # /usr/local/include + /usr/local/lib is the path the ui
+      # FFI link already searches). mesa-vulkan-drivers gives
+      # lavapipe (software Vulkan) for the headless smoke.
+      - name: Install GUI deps + wgpu-native v29
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers xvfb patchelf
+          curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+          sudo python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+          sudo cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
+          sudo cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
+          sudo ldconfig
+          ls /usr/local/include/webgpu/webgpu.h /usr/local/lib/libwgpu_native.so
       - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
-      - run: blood build okhorapp.main -o okhor-app
+      - run: blood build okhorapp.gui.main -o okhor-gui
+      - run: blood build okhorapp.main -o okhor-terminal-demo
       - run: sh packaging/appimage/build-appimage.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -158,6 +198,10 @@ jobs:
         run: |
           cmake -S windows -B build-win
           cmake --build build-win --config Release
+      # Blood pkg/ui GUI (D3D12 on Windows; the TSF TIP above
+      # stays a minimal registration shim over the bridge).
+      - name: Build Blood GUI exe (windows-x64)
+        run: blood build okhorapp.gui.main -o okhor-gui.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
@@ -165,7 +209,7 @@ jobs:
           path: |
             build-win/Release/okhor-tip.dll
             build-win/Release/okhor-bridge.dll
-            build-win/Release/okhor-tray.exe
+            okhor-gui.exe
             windows/register-okhor.cmd
             windows/unregister-okhor.cmd
 
@@ -184,11 +228,17 @@ jobs:
         run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.dylib
       - name: Build InputMethodKit bundle
         run: macos/build-macos.sh bridge/libokhor.dylib
+      # Blood pkg/ui GUI (Metal on macOS; IMK bundle above stays
+      # a minimal registration shim over the bridge).
+      - name: Build Blood GUI binary (native)
+        run: blood build okhorapp.gui.main -o okhor-gui
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
           name: okhor-macos-${{ github.sha }}
-          path: build/OkhorInputMethod.app
+          path: |
+            build/OkhorInputMethod.app
+            okhor-gui
 
   ios:
     # XcodeGen project + Blood simulator staticlib +

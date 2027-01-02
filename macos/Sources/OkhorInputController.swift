@@ -150,11 +150,36 @@ class OkhorIMKController: IMKInputController {
         candidateWindow?.hide()
     }
 
-    // Menu shown for this input method: layout switch +
-    // Settings window + Quit (same menu as the menu-bar
-    // extra in main.swift / SettingsWindow.swift).
+    // Menu shown for this input method: layout switch + Quit.
+    // (v0.6.0: minimal registration shim only — the old Swift
+    // menu-bar extra / Settings window is gone; the settings
+    // GUI is the Blood pkg/ui binary, okhor-gui, shipped in
+    // the same zip.)
     override func menu() -> NSMenu! {
-        return OkhorShared.shared.controllerMenu()
+        let labels = ["Avro Phonetic", "Probhat", "National",
+                      "Munir Optima", "Avro Easy", "Bornona"]
+        let m = NSMenu(title: "Okhor")
+        for (i, label) in labels.enumerated() {
+            let item = NSMenuItem(title: label, action: #selector(selectLayout(_:)),
+                                  keyEquivalent: "")
+            item.tag = i
+            item.state = (i == layoutIdx) ? .on : .off
+            item.target = self
+            m.addItem(item)
+        }
+        m.addItem(.separator())
+        m.addItem(NSMenuItem(title: "Quit Okhor",
+                             action: #selector(quitSelf), keyEquivalent: ""))
+        return m
+    }
+
+    @objc func selectLayout(_ sender: NSMenuItem) {
+        layoutIdx = sender.tag
+        engine.setLayoutByIndex(layoutIdx)
+    }
+
+    @objc func quitSelf() {
+        NSApp.terminate(nil)
     }
 
     func clearMarked(client: IMKTextInput) {

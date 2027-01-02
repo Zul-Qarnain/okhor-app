@@ -48,14 +48,15 @@ Remove it with: sudo apt remove okhor-app
 
 GUI APP (headline)
 ------------------
-Launch "Okhor Bangla Keyboard" (tray icon অ): settings
-window with typing test, layout switcher, Bijoy toggle,
-learned-dictionary view, optional top bar. Close the window
-and it stays in the tray; quit from the tray menu.
+Launch "Okhor Bangla Keyboard": the Blood pkg/ui window —
+compose field with live candidates, layout switcher, Bijoy
+toggle, theme (dark default), learned-dictionary status.
+There is no tray icon in v0.6.0 (pkg/ui has no tray API);
+quit from the window's Quit button or Ctrl+Q.
 
-TERMINAL DEMO — okhor-terminal (demo)
+TERMINAL DEMO — okhor-terminal-demo (demo only)
 -------------------------------------
-./okhor-app is also bundled: a full-screen terminal typing
+./okhor-terminal-demo may also be bundled: a full-screen terminal typing
 demo (great on servers / SSH). Run it and type.
 
 Project: https://github.com/Zul-Qarnain/okhor-app

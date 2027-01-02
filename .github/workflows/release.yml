@@ -1,5 +1,5 @@
 name: Release
-# On a vX.Y.Z tag: build the terminal app + all system
+# On a vX.Y.Z tag: build the Blood GUI app + all system
 # keyboard shells, package per-OS download artifacts with
 # packaging/*.sh (self-contained: install script + readme,
 # no building needed by users), and attach them — plus
@@ -26,6 +26,25 @@ jobs:
         with:
           blood-version: 0.0.27
       - run: blood pkg fetch
+      # Blood pkg/ui GUI deps: headers/libs for Wayland/XCB/
+      # xkbcommon/FreeType/HarfBuzz/Fontconfig plus the real
+      # wgpu-native v29 renderer. Installed into /usr/local
+      # because Blood's native sandbox refuses -I paths outside
+      # a package root (the BLOOD_CC wrapper in pkg/ui's README
+      # is rejected by blood 0.0.27 with "outside package root";
+      # /usr/local/include + /usr/local/lib is the path the ui
+      # FFI link already searches). mesa-vulkan-drivers gives
+      # lavapipe (software Vulkan) for the headless smoke.
+      - name: Install GUI deps + wgpu-native v29
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers xvfb patchelf
+          curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+          sudo python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+          sudo cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
+          sudo cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
+          sudo ldconfig
+          ls /usr/local/include/webgpu/webgpu.h /usr/local/lib/libwgpu_native.so
       - run: blood check && blood lint && blood test
       - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
       - run: |
@@ -33,14 +52,13 @@ jobs:
             -Lbridge -lokhor -Wl,-rpath,$PWD/bridge -pthread
           /tmp/bridge_test
       - run: python3 linux/tests/test_engine.py
-      - run: blood build okhorapp.main -o okhor-app
-      - name: Install Qt6 + CMake
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq qt6-base-dev cmake libgl1-mesa-dev
-      - name: Build Qt6 GUI (headline app)
+      - run: blood build okhorapp.gui.main -o okhor-gui && ./okhor-gui --version
+      - run: blood build okhorapp.main -o okhor-terminal-demo
+      - name: GUI headless render smoke (wgpu + lavapipe + Xvfb)
         run: |
-          cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-gui -j
-          QT_QPA_PLATFORM=offscreen ./build-gui/okhor-gui --smoke-test
+          VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
+            xvfb-run -a ./okhor-gui --headless-render /tmp/okhor-gui.png --frames 2
+          test -s /tmp/okhor-gui.png
       - name: Package tarball + .deb
         run: sh packaging/package-linux.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -70,6 +88,8 @@ jobs:
         run: |
           cmake -S windows -B build-win
           cmake --build build-win --config Release
+      - name: Build Blood GUI exe (windows-x64)
+        run: blood build okhorapp.gui.main -o okhor-gui.exe
       - name: Package zip
         shell: pwsh
         run: |
@@ -91,6 +111,7 @@ jobs:
       - run: blood pkg fetch
       - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.dylib
       - run: macos/build-macos.sh bridge/libokhor.dylib
+      - run: blood build okhorapp.gui.main -o okhor-gui
       - name: Package zip
         run: sh packaging/package-macos.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -182,7 +203,12 @@ jobs:
       - name: makepkg in archlinux container (tagged source)
         run: |
           docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
-            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject
+            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb xkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
+            curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+            python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+            cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
+            cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
+            ldconfig
             mkdir -p /opt/blood-0.0.27
             tar -xzf /ci/blood-0.0.27-linux-x86_64.tar.gz -C /opt/blood-0.0.27
             /opt/blood-0.0.27/blood --version
@@ -206,8 +232,28 @@ jobs:
         with:
           blood-version: 0.0.27
       - run: blood pkg fetch
+      # Blood pkg/ui GUI deps: headers/libs for Wayland/XCB/
+      # xkbcommon/FreeType/HarfBuzz/Fontconfig plus the real
+      # wgpu-native v29 renderer. Installed into /usr/local
+      # because Blood's native sandbox refuses -I paths outside
+      # a package root (the BLOOD_CC wrapper in pkg/ui's README
+      # is rejected by blood 0.0.27 with "outside package root";
+      # /usr/local/include + /usr/local/lib is the path the ui
+      # FFI link already searches). mesa-vulkan-drivers gives
+      # lavapipe (software Vulkan) for the headless smoke.
+      - name: Install GUI deps + wgpu-native v29
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers xvfb patchelf
+          curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+          sudo python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+          sudo cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
+          sudo cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
+          sudo ldconfig
+          ls /usr/local/include/webgpu/webgpu.h /usr/local/lib/libwgpu_native.so
       - run: blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
-      - run: blood build okhorapp.main -o okhor-app
+      - run: blood build okhorapp.gui.main -o okhor-gui
+      - run: blood build okhorapp.main -o okhor-terminal-demo
       - name: Build AppImage
         run: sh packaging/appimage/build-appimage.sh "${{ github.ref_name }}" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -241,8 +287,8 @@ jobs:
         run: |
           # Fail loudly instead of publishing an empty release:
           # each glob below must match at least one file, and the
-          # Linux tarball must contain the Qt6 GUI binary
-          # (packaging/package-linux.sh stages build-gui/okhor-gui).
+          # Linux tarball must contain the Blood GUI binary
+          # (packaging/package-linux.sh stages ./okhor-gui).
           cd dist
           for pat in 'okhor-linux-x86_64-*.tar.gz' 'okhor-linux-x86_64_*.deb' \
                      'okhor-windows-x86_64-*.zip' 'okhor-macos-*.zip' \

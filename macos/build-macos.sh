@@ -29,7 +29,7 @@ cp "$LIB" "$APP/Contents/Frameworks/libokhor.dylib"
 swiftc -O -module-name OkhorInputMethod \
     -framework Cocoa -framework InputMethodKit \
     macos/Sources/main.swift macos/Sources/EngineBridge.swift \
-    macos/Sources/OkhorInputController.swift macos/Sources/SettingsWindow.swift \
+    macos/Sources/OkhorInputController.swift \
     -o "$APP/Contents/MacOS/OkhorInputMethod"
 
 # Loader path so dyld finds libokhor.dylib in Contents/Frameworks.

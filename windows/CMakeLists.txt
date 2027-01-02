@@ -40,16 +40,10 @@ add_custom_command(TARGET okhor-tip POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tip>/okhor-bridge.dll")
 
-# Okhor tray app: system-tray (অ) control centre — layout
-# menu, Bijoy toggle, Settings window with live typing
-# test. Loads okhor-bridge.dll dynamically at runtime (same
-# as the TIP), so it only needs the DLL beside the exe.
-add_executable(okhor-tray WIN32 src/okhor_tray.cpp)
-target_compile_features(okhor-tray PRIVATE cxx_std_17)
-target_link_libraries(okhor-tray PRIVATE shlwapi ole32 oleaut32 uuid shell32 user32 gdi32 comctl32)
-if(MSVC)
-    target_compile_options(okhor-tray PRIVATE /EHsc)
-endif()
-add_custom_command(TARGET okhor-tray POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tray>/okhor-bridge.dll")
+# NOTE (v0.6.0): the old C++ tray GUI (okhor-tray.exe) is
+# REMOVED. The desktop GUI is now the Blood pkg/ui binary
+# (okhor-gui.exe, built by `blood build okhorapp.gui.main`
+# in CI — D3D12, no wgpu needed on Windows). This CMake
+# project builds ONLY the TSF registration shim, which is
+# minimal OS glue over the Blood bridge DLL; all typing
+# logic stays in Blood (src/bridge.blood).

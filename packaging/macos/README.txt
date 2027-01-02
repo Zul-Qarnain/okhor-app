@@ -30,7 +30,9 @@ for OkhorInputMethod if prompted. Source is on GitHub.
 
 GUI APP (headline)
 ------------------
-The bundle includes a menu-bar extra (অ in the menu bar):
+The bundle is a minimal IMK shim (layout menu on the input
+method). The settings GUI is the bundled `okhor-gui` Blood
+pkg/ui binary (v0.6.0; no menu-bar extra — pkg/ui has none):
 layout switch (Avro Phonetic + five fixed layouts),
 Settings... and Quit. The Settings window has the usual
 controls plus a typing test with live candidates. If a

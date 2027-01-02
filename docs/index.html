@@ -100,7 +100,7 @@
   <div class="hero">
     <h1><span class="bn" lang="bn">অক্ষর</span> Okhor</h1>
     <p class="lead">A free Bangla keyboard for every app on your computer,
-      with a real <strong>GUI app</strong> — system-tray icon, settings window
+      with a real <strong>GUI app</strong> — the Blood <code>pkg/ui</code> settings window
       and live typing test, like Avro Keyboard / OpenBangla Keyboard.
       Type English, read Bangla — for Linux, Windows, macOS and Android.</p>
     <p class="bn-line" lang="bn">ইংরেজিতে টাইপ করুন, বাংলায় পড়ুন — সব অ্যাপে।</p>
@@ -119,16 +119,16 @@
     <h2>Download Okhor</h2>
     <p class="sub">Pick your system. Every download is self-contained —
       extract it, run the installer inside, no building from source, no account.
-      <span class="ver">Latest version: <strong>v0.5.1</strong> ·
+      <span class="ver">Latest version: <strong>v0.6.0</strong> ·
       <a href="https://github.com/Zul-Qarnain/okhor-app/releases">all versions</a> ·
       <a href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></span></p>
     <div class="cards">
       <div class="dcard">
         <h3>🐧 Linux</h3>
         <div class="os">IBus input method · Ubuntu / GNOME / KDE &amp; more</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.5.1.tar.gz">⬇ Download .tar.gz</a>
-        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.5.1_amd64.deb">.deb</a>
-        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.5.1-1-x86_64.pkg.tar.zst">Arch .pkg</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.6.0.tar.gz">⬇ Download .tar.gz</a>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.6.0_amd64.deb">.deb</a>
+        <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.6.0-1-x86_64.pkg.tar.zst">Arch .pkg</a>
         <a class="btn ghost" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/Okhor-x86_64.AppImage">AppImage</a>
         <ul>
           <li>Tarball: <code>./install.sh</code> — installs for your user, nothing to compile</li>
@@ -136,13 +136,13 @@
           <li>Arch Linux: <code>sudo pacman -U ./okhor-app-*.pkg.tar.zst</code> — system-wide, same engine + component</li>
           <li>Any distro: the <code>Okhor-x86_64.AppImage</code> — run it, first run offers the per-user IBus install (an AppImage can't register a system keyboard alone)</li>
           <li>Needs IBus + python3-gi (standard on GNOME/KDE desktops)</li>
-          <li>Includes the <strong>GUI app</strong> (<code>okhor-gui</code>): tray icon অ, settings window, candidate popup and top bar — plus the terminal demo (<code>okhor-app</code>) for servers/SSH</li>
+          <li>Includes the <strong>GUI app</strong> (<code>okhor-gui</code>, Blood <code>pkg/ui</code>): compose field, live candidates, layout switcher and settings in one window (no tray icon — pkg/ui has no tray API yet) — plus the <code>okhor-terminal-demo</code> for servers/SSH</li>
         </ul>
       </div>
       <div class="dcard">
         <h3>🐧 Arch Linux (.pkg.tar.zst)</h3>
     <div class="steps"><ol>
-      <li><code>sudo pacman -U ./okhor-app-0.5.1-1-x86_64.pkg.tar.zst</code> (AUR-ready source in <code>packaging/arch/</code> on GitHub).</li>
+      <li><code>sudo pacman -U ./okhor-app-0.6.0-1-x86_64.pkg.tar.zst</code> (AUR-ready source in <code>packaging/arch/</code> on GitHub).</li>
       <li>Add “Okhor Bangla” as in the tarball steps above. Remove any time with <code>sudo pacman -R okhor-app</code>.</li>
     </ol></div>
 
@@ -156,17 +156,17 @@
       <div class="dcard">
         <h3>🪟 Windows</h3>
         <div class="os">TSF text service · Windows 10/11, 64-bit</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.5.1.zip">⬇ Download .zip</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.6.0.zip">⬇ Download .zip</a>
         <ul>
           <li>Extract, then run <code>register-okhor.cmd</code> from an elevated Command Prompt</li>
-          <li>Both DLLs, the <strong>tray app</strong> (<code>okhor-tray.exe</code>: layout menu + settings window) and an uninstaller script are inside</li>
+          <li>Both DLLs, the <strong>Blood GUI</strong> (<code>okhor-gui.exe</code>: layout switcher + settings window) and an uninstaller script are inside</li>
           <li>Then add “Okhor Bangla” in Language settings and switch with Win+Space</li>
         </ul>
       </div>
       <div class="dcard">
         <h3>🍎 macOS</h3>
         <div class="os">InputMethodKit bundle · Apple silicon &amp; Intel</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.5.1.zip">⬇ Download .zip</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.6.0.zip">⬇ Download .zip</a>
         <ul>
           <li>Extract, then run <code>sh install.sh</code> in Terminal</li>
           <li>Add “Okhor Bangla” in System Settings → Keyboard → Input Sources</li>
@@ -177,7 +177,7 @@
       <div class="dcard">
         <h3>🤖 Android</h3>
         <div class="os">On-screen keyboard · Android 9+ (ARM64 phones)</div>
-        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.5.1.apk">⬇ Download .apk</a>
+        <a class="btn" href="https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.6.0.apk">⬇ Download .apk</a>
         <ul>
           <li>Since v0.4.0: full Avro Phonetic engine (native ARM64 library), candidate bar, word learning</li>
           <li>Sideload: allow “install from this source”, install, then enable under Settings → Languages &amp; input → On-screen keyboard</li>
@@ -201,7 +201,7 @@
   <section id="gui">
     <h2>The GUI app</h2>
     <p class="sub">Okhor ships a proper desktop app on every OS — not just a keyboard
-      service. The tray/menu-bar icon (অ) switches layouts and toggles Bijoy output;
+      service. The Okhor window (okhor-gui) switches layouts and toggles Bijoy output;
       the Settings window holds the layout picker (Avro Phonetic + Probhat, National,
       Munir Optima, Avro Easy, Bornona), autocorrect/learn, candidate count, theme
       (dark by default), your learned dictionary, and a typing-test area with live
@@ -210,19 +210,19 @@
       the GUI is its control centre. (The full-screen terminal program is now just
       a demo: <code>okhor-terminal (demo)</code>.)</p>
     <div class="shot">
-      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Linux — okhor-gui Settings window + tray icon (illustrated mock-up)</div>
-      <img src="shots/linux-gui-settings.png" alt="Linux GUI: dark Settings window with typing test showing ami bangla bhalobashi composing to আমি বাংলা ভালোবাশি, candidate buttons, layout/autocorrect/theme controls, and the অ tray icon in the top bar" style="max-width:100%;height:auto;display:block">
-      <div class="body">GNOME/KDE top bar shows the অ tray icon. The window’s typing test composes live (<code>ami</code> → <span lang="bn">আমি</span>), candidates are clickable, and settings below switch layout, autocorrect, candidate count, theme and Bijoy output. Close the window and Okhor stays in the tray.</div>
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Linux — okhor-gui Settings window (illustrated mock-up)</div>
+      <img src="shots/linux-gui-settings.png" alt="Linux GUI: dark Settings window with typing test showing ami bangla bhalobashi composing to আমি বাংলা ভালোবাশি, candidate buttons and layout/theme controls" style="max-width:100%;height:auto;display:block">
+      <div class="body">The window’s typing test composes live (<code>ami</code> → <span lang="bn">আমি</span>), candidates are clickable, and settings below switch layout, theme and Bijoy output. (No tray icon in v0.6.0 — Blood <code>pkg/ui</code> has no tray API yet.)</div>
     </div>
     <div class="shot">
-      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Windows — okhor-tray.exe tray menu + Settings window (illustrated mock-up)</div>
-      <img src="shots/windows-tray.png" alt="Windows tray app: Settings window with layout combo, autocorrect and Bijoy checkboxes, live typing test, and the tray context menu with checked Avro Phonetic layout" style="max-width:100%;height:auto;display:block">
-      <div class="body">Right-click the tray icon (or double-click it) for the layout menu, Bijoy toggle, Settings and Quit. The Settings window mirrors the Linux one, typing test included.</div>
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Windows — okhor-gui.exe Settings window (illustrated mock-up)</div>
+      <img src="shots/windows-tray.png" alt="Windows GUI: Settings window with layout combo, autocorrect and Bijoy checkboxes and a live typing test" style="max-width:100%;height:auto;display:block">
+      <div class="body">The Okhor window mirrors the Linux one — layout switcher, Bijoy toggle, typing test included.</div>
     </div>
     <div class="shot">
-      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> macOS — menu-bar extra + Settings window (illustrated mock-up)</div>
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> macOS — okhor-gui Settings window (illustrated mock-up)</div>
       <img src="shots/macos-menubar.png" alt="macOS menu bar with অ Okhor status item open showing layout menu and Settings, above the Okhor Settings window with a live typing test" style="max-width:100%;height:auto;display:block">
-      <div class="body">The অ menu-bar extra offers the same layout switch and Settings window. The same menu is also attached to the input method while Okhor is the active keyboard.</div>
+      <div class="body">The bundled <code>okhor-gui</code> binary offers the same layout switch and Settings window; the input method itself keeps a small layout menu.</div>
     </div>
     <p class="sub">These three images are generated mock-ups (drawn to match the real windows),
       not photographs of a screen — real captures will replace them as people run each build.</p>
@@ -234,7 +234,7 @@
 
     <h3>🐧 Linux (tarball)</h3>
     <div class="steps"><ol>
-      <li>Extract the tarball anywhere, e.g. <code>tar -xzf okhor-linux-x86_64-v0.5.1.tar.gz</code>, and open a terminal in the folder.</li>
+      <li>Extract the tarball anywhere, e.g. <code>tar -xzf okhor-linux-x86_64-v0.6.0.tar.gz</code>, and open a terminal in the folder.</li>
       <li>Run <code>./install.sh</code>.</li>
       <li><strong>GNOME:</strong> Settings → Keyboard → Input Sources → <strong>+</strong> → Bangla → <strong>Okhor Bangla</strong>. (KDE/other: IBus settings → add “Okhor Bangla”.)</li>
       <li>Switch to Okhor Bangla (Super+Space on GNOME). Type <code>ami</code> — you should see <span lang="bn">আমি</span> compose as you type.</li>
@@ -248,7 +248,7 @@
 
     <h3>🐧 Linux (.deb)</h3>
     <div class="steps"><ol>
-      <li><code>sudo apt install ./okhor-linux-x86_64_0.5.1_amd64.deb</code></li>
+      <li><code>sudo apt install ./okhor-linux-x86_64_0.6.0_amd64.deb</code></li>
       <li>Add “Okhor Bangla” as above. Remove any time with <code>sudo apt remove okhor-app</code>.</li>
     </ol></div>
       </div>
@@ -284,7 +284,7 @@
 
     <h3>🤖 Android (.apk)</h3>
     <div class="steps"><ol>
-      <li>Download <code>okhor-android-arm64-v0.5.1.apk</code> on the phone and allow installs from your browser/files app when Android asks.</li>
+      <li>Download <code>okhor-android-arm64-v0.6.0.apk</code> on the phone and allow installs from your browser/files app when Android asks.</li>
       <li>Install it. There is no launcher icon — it is a keyboard only.</li>
       <li>Settings → Languages &amp; input → On-screen keyboard → <strong>Okhor Bangla</strong> → enable. Then long-press the space/global key (or use the keyboard switcher) to select it.</li>
       <li>Type <code>ami</code> — <span lang="bn">আমি</span> composes live with candidates. Tap one, or press Space, to commit and teach it your word.</li>
@@ -351,7 +351,7 @@
 
 <footer>
   <div class="wrap">
-    <span><span lang="bn">অক্ষর</span> Okhor v0.5.1 · MIT licensed</span>
+    <span><span lang="bn">অক্ষর</span> Okhor v0.6.0 · MIT licensed</span>
     <a href="https://github.com/Zul-Qarnain/okhor-app">GitHub</a>
     <a href="https://github.com/Zul-Qarnain/okhor-app/releases">Releases</a>
     <a href="https://github.com/Zul-Qarnain/okhor-app/issues">Report a bug</a>

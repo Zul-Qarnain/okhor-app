@@ -7,11 +7,17 @@ installs, mirroring the proven `.deb` layout:
 | --- | --- |
 | `/usr/share/okhor/` | `libokhor.so`, `okhor_engine.py`, `okhor_ibus.py`, `okhor-ibus-engine`, `okhor.svg` |
 | `/usr/share/ibus/component/okhor.xml` | IBus component (placeholders in `linux/okhor.xml` replaced with the installed paths) |
-| `/usr/bin/okhor-app` | terminal app |
+| `/usr/bin/okhor-gui` | Blood pkg/ui GUI app (headline) |
+| `/usr/share/okhor/okhor-terminal-demo` | terminal demo (pkg/tui) |
+| `/usr/share/applications/okhor-gui.desktop`, `/usr/share/icons/hicolor/scalable/apps/okhor-gui.svg` | GUI desktop entry + icon |
+| `/usr/share/okhor/lib/libwgpu_native.so` | bundled wgpu runtime (only when present at build time) |
 | `/usr/share/licenses/okhor-app/`, `/usr/share/doc/okhor-app/` | LICENSE, README |
 
 Runtime deps: `ibus`, `python`, `python-gobject` (the `.deb`'s
-`python3-gi` on Debian). After installing, add **Okhor Bangla**
+`python3-gi` on Debian) plus the GUI's `vulkan-icd-loader`,
+`wayland`, `libxcb`, `xkbcommon`, `harfbuzz`, `fontconfig`,
+`freetype2` (and a wgpu-native v29 runtime — system package
+or the bundled copy). After installing, add **Okhor Bangla**
 in the desktop's IBus settings (GNOME: Settings → Keyboard →
 Input Sources → + → Bangla → Okhor Bangla).
 
@@ -51,7 +57,7 @@ makepkg -si                            # build + install (needs base-devel, git,
 Verify the built package contents:
 
 ```sh
-pacman -Qlp okhor-app-0.5.1-1-x86_64.pkg.tar.zst
+pacman -Qlp okhor-app-0.6.0-1-x86_64.pkg.tar.zst
 ```
 
 ## AUR submission

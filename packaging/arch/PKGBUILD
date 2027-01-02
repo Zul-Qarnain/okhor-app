@@ -1,14 +1,15 @@
 # Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
 pkgname=okhor-app
-pkgver=0.5.1
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="Bangla system keyboard (IBus input method) - type English, read Bangla in every app"
 arch=('x86_64')
 url="https://github.com/Zul-Qarnain/okhor-app"
 license=('MIT')
-depends=('ibus' 'python' 'python-gobject')
+depends=('ibus' 'python' 'python-gobject' 'vulkan-icd-loader' 'wayland' 'libxcb' 'xkbcommon' 'harfbuzz' 'fontconfig' 'freetype2')
 makedepends=('git' 'clang' 'lld')
-optdepends=('noto-fonts-bengali: Bengali font for rendering Bangla text')
+optdepends=('noto-fonts-bengali: Bengali font for rendering Bangla text'
+            'wgpu-native: wgpu-native v29 runtime for the pkg/ui GUI (system install; the package also bundles libwgpu_native.so when present at build time)')
 source=("git+https://github.com/Zul-Qarnain/okhor-app.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 # Blood already emits stripped binaries; makepkg's strip stage would
@@ -30,14 +31,18 @@ build() {
         return 1
     }
     # `blood pkg fetch` validates package.lock against the
-    # package.blood edge pins — a stale lock (okhor v0.5.0 ref pin
-    # when package.blood pins tag v0.5.1) aborts build() here
-    # with "package.lock: `okhor` exceeds its package.blood edge:
-    # the ref pin" (release run 53232445633). Regenerate the lock
-    # with `blood pkg update okhor` whenever the engine tag moves.
+    # package.blood edge pins (release run 53232445633).
     blood pkg fetch
     blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
-    blood build okhorapp.main -o okhor-app
+    # Headline Blood pkg/ui GUI. The ui FFI host is Linux-optional:
+    # headers/libs for wayland/xcb/xkbcommon/harfbuzz/fontconfig/
+    # freetype + wgpu-native v29 in /usr/local (or /usr) enable the
+    # real renderer; without wgpu the binary still builds (--help
+    # works, window open exits 2). CI installs wgpu-native v29 to
+    # /usr/local inside its container before makepkg (see ci.yml).
+    blood build okhorapp.gui.main -o okhor-gui
+    # Terminal demo only (pkg/tui fallback, not the headline app).
+    blood build okhorapp.main -o okhor-terminal-demo
 }
 
 package() {
@@ -57,8 +62,20 @@ package() {
         -e "s|@ICON@|/usr/share/okhor/okhor.svg|" \
         linux/okhor.xml > "${pkgdir}/usr/share/ibus/component/okhor.xml"
 
-    # Terminal app.
-    install -Dm755 okhor-app "${pkgdir}/usr/bin/okhor-app"
+    # Blood pkg/ui GUI (headline) + terminal demo.
+    install -Dm755 okhor-gui "${pkgdir}/usr/bin/okhor-gui"
+    install -Dm755 okhor-terminal-demo "${pkgdir}/usr/share/okhor/okhor-terminal-demo"
+    install -Dm644 gui/okhor-gui.desktop "${pkgdir}/usr/share/applications/okhor-gui.desktop"
+    install -Dm644 gui/okhor-gui.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/okhor-gui.svg"
+    # Bundle the wgpu-native runtime when the build host has it
+    # (CI installs v29 to /usr/local); a system wgpu-native
+    # install elsewhere on the loader path works just as well.
+    for lib in /usr/local/lib/libwgpu_native.so /usr/lib/libwgpu_native.so; do
+        if [ -f "$lib" ]; then
+            install -Dm755 "$lib" "${pkgdir}/usr/share/okhor/lib/libwgpu_native.so"
+            break
+        fi
+    done
 
     install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
     install -Dm644 packaging/linux/README.txt "${pkgdir}/usr/share/doc/${pkgname}/README.txt"

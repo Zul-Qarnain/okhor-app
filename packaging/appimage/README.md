@@ -1,14 +1,17 @@
 # AppImage (maintainers)
 
 `build-appimage.sh` packs the already-built inputs
-(`bridge/libokhor.so`, `okhor-app` terminal binary — same
-inputs as `packaging/package-linux.sh`) into
+(`bridge/libokhor.so`, `okhor-gui` Blood GUI binary, optional
+`okhor-terminal-demo` — same inputs as
+`packaging/package-linux.sh`) into
 `Okhor-x86_64.AppImage`:
 
 | AppDir path | Contents |
 | --- | --- |
-| `AppRun` | entry: `--install-ibus` pass-through, first-run offer, then terminal app |
-| `usr/bin/okhor-app` | terminal app |
+| `AppRun` | entry: `--install-ibus` / `--terminal` pass-through, first-run offer, then the GUI app |
+| `usr/bin/okhor-gui` | Blood pkg/ui GUI app |
+| `usr/bin/okhor-terminal-demo` | terminal demo (optional) |
+| `usr/lib/libwgpu_native.so` | bundled wgpu runtime (when built; AppRun puts `usr/lib` on `LD_LIBRARY_PATH`) |
 | `usr/bin/okhor-install-ibus` | per-user IBus install helper (`install-ibus.sh`) |
 | `usr/share/okhor/*` | `libokhor.so`, `okhor_engine.py`, `okhor_ibus.py`, `okhor-ibus-engine`, `okhor.xml` (template), `okhor.svg` |
 | `okhor.desktop`, `okhor.svg`, `.DirIcon` | AppImage desktop integration |
@@ -43,8 +46,8 @@ the Arch package / .deb.
 blood pkg fetch
 blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
 blood build okhorapp.main -o okhor-app
-DRY_RUN=1 sh packaging/appimage/build-appimage.sh v0.5.1 dist   # stage + list only
-sh packaging/appimage/build-appimage.sh v0.5.1 dist             # full build
+DRY_RUN=1 sh packaging/appimage/build-appimage.sh v0.6.0 dist   # stage + list only
+sh packaging/appimage/build-appimage.sh v0.6.0 dist             # full build
 ```
 
 `appimagetool` resolution: `$APPIMAGETOOL` env, else `PATH`,

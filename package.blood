@@ -1,7 +1,7 @@
 Package {
     name: "okhor-app"
-    version: "0.5.1"
-    entry: "okhorapp.main"
+    version: "0.6.0"
+    entry: "okhorapp.gui.main"
     toolchain: "0.0.27"
     ffi: Ffi { symbols: ["okhor_*"] }
     caps: [.Env, .Fs, .Stdio]
@@ -10,5 +10,6 @@ Package {
         Dep { name: "tui", source: .Blood, caps: [.Env], allow_ffi: true }
         Dep { name: "terminal", source: .Blood, caps: [.Env], allow_ffi: true }
         Dep { name: "ui.tokens", source: .Blood }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }

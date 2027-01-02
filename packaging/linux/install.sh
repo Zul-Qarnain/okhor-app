@@ -29,18 +29,31 @@ cp "$HERE"/engine/libokhor.so \
    "$DEST/"
 chmod +x "$DEST/okhor-ibus-engine"
 
-# GUI app (headline): tray/settings window + desktop entry.
+# GUI app (headline, Blood pkg/ui): window + desktop entry.
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 if [ -f "$HERE/okhor-gui" ]; then
     cp "$HERE/okhor-gui" "$DEST/"
     chmod +x "$DEST/okhor-gui"
+    # Bundled wgpu-native v29 runtime: install beside the gui
+    # binary and (when patchelf is available) point the binary
+    # at it via $ORIGIN/lib; the binary also falls back to a
+    # system libwgpu_native.so through /usr/local/lib.
+    if [ -f "$HERE/lib/libwgpu_native.so" ]; then
+        mkdir -p "$DEST/lib"
+        cp "$HERE/lib/libwgpu_native.so" "$DEST/lib/"
+        if command -v patchelf >/dev/null 2>&1; then
+            patchelf --set-rpath '$ORIGIN/lib:/usr/local/lib' "$DEST/okhor-gui" 2>/dev/null || true
+        else
+            echo "note: patchelf not found; if the GUI fails to start, install wgpu-native v29 or run with LD_LIBRARY_PATH=$DEST/lib"
+        fi
+    fi
     mkdir -p "$APPS_DIR" "$ICON_DIR"
     cp "$HERE/okhor-gui.svg" "$ICON_DIR/okhor-gui.svg"
     sed -e "s|^Exec=okhor-gui|Exec=$DEST/okhor-gui|" \
         -e "s|^Icon=okhor-gui|Icon=$ICON_DIR/okhor-gui.svg|" \
         "$HERE/okhor-gui.desktop" > "$APPS_DIR/okhor-gui.desktop"
-    echo "GUI app installed ('Okhor Bangla Keyboard' in your app list / tray)."
+    echo "GUI app installed ('Okhor Bangla Keyboard' in your app list)."
 else
     echo "note: bundled okhor-gui not found; skipping the GUI app (IBus engine only)."
 fi
@@ -73,5 +86,5 @@ echo "  1-9            pick a candidate while composing"
 echo "  Backspace      edit,  Esc cancel"
 echo "  layout         switch from the IBus panel's Okhor property"
 echo ""
-echo "GUI app: launch 'Okhor Bangla Keyboard' (tray icon অ, settings + typing test)."
-echo "A terminal demo is also bundled: ./okhor-terminal (demo) — ./okhor-app (type in a terminal window)."
+echo "GUI app: launch 'Okhor Bangla Keyboard' (typing test + settings window)."
+echo "A terminal demo may also be bundled: ./okhor-terminal-demo (demo only; no tray/top-bar — pkg/ui has no tray API yet)."

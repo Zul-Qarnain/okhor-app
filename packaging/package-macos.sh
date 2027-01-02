@@ -1,14 +1,17 @@
 #!/bin/sh
 # Build the macOS download zip from the built bundle:
 #   build/OkhorInputMethod.app   (macos/build-macos.sh output)
+#   okhor-gui                      (optional Blood pkg/ui GUI binary;
+#                                   `blood build okhorapp.gui.main`)
 #
-#   packaging/package-macos.sh [v0.5.1] [outdir=dist]
+#   packaging/package-macos.sh [v0.6.0] [outdir=dist]
 #
 # Output: <outdir>/okhor-macos-<tag>.zip containing
-# OkhorInputMethod.app + install.sh/uninstall.sh + README.txt.
+# OkhorInputMethod.app + okhor-gui (when built) +
+# install.sh/uninstall.sh + README.txt.
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.5.1}"
+TAG="${1:-v0.6.0}"
 OUT="${2:-dist}"
 APP="build/OkhorInputMethod.app"
 
@@ -22,6 +25,15 @@ STAGE="$OUT/$NAME"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/OkhorInputMethod.app"
+# Blood pkg/ui GUI (Metal; no wgpu needed on macOS). The old
+# Swift menu-bar extra is gone in v0.6.0 — pkg/ui has no
+# status-item API, so the GUI is a regular window binary.
+if [ -f okhor-gui ]; then
+    cp okhor-gui "$STAGE/okhor-gui"
+    chmod +x "$STAGE/okhor-gui"
+else
+    echo "note: okhor-gui (Blood GUI) not built; zip ships the input method only" >&2
+fi
 cp packaging/macos/install.sh packaging/macos/uninstall.sh \
    packaging/macos/README.txt "$STAGE/"
 printf '%s\n' "$TAG" > "$STAGE/VERSION"

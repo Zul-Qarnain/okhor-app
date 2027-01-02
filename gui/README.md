@@ -1,47 +1,34 @@
-# Okhor GUI (Linux, Qt6)
+# Okhor GUI — Blood `pkg/ui` desktop app (since v0.6.0)
 
-The headline desktop app: `okhor-gui` — system tray icon (অ),
-settings window, candidate popup and optional top bar, like
-Avro Keyboard / OpenBangla Keyboard. The keyboard itself
-works in every app through the IBus engine; this window is
-its control centre. (The terminal program is now only a
-demo: okhor-terminal (demo).)
-
-## Build & run
+The GUI is now written in Blood in [`../src/gui.blood`](../src/gui.blood)
+(namespace `okhorapp.gui`, package entry `okhorapp.gui.main`), built on
+Blood's first-party `pkg/ui`: native GPU windows (Wayland/X11 + wgpu/Vulkan
+on Linux, D3D12 on Windows, Metal on macOS). It replaces the Qt6 Widgets
+shell that shipped in v0.5.x (`gui/src/*.cpp`, CMake build) — those sources
+are **removed** in v0.6.0; this directory now holds only the desktop-entry
+and icon assets the packaging scripts stage next to the Blood binary.
 
 ```sh
 blood pkg fetch
-blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
-cmake -S gui -B build-gui            # needs qt6-base-dev + cmake
-cmake --build build-gui
-./build-gui/okhor-gui                # settings window (typing test inside)
-./build-gui/okhor-gui --tray         # start hidden in the tray
-QT_QPA_PLATFORM=offscreen ./build-gui/okhor-gui --smoke-test   # CI check
+blood build okhorapp.gui.main -o okhor-gui
+./okhor-gui --help      # exits before any window opens
+./okhor-gui --version
 ```
 
-The binary loads `libokhor.so` at runtime (dlopen): next to
-the executable, in `engine/`, in the repo `bridge/` dir, at
-`/usr/share/okhor`, or wherever `$OKHOR_BRIDGE` points. The
-tarball/.deb installers place it correctly.
+Runtime needs (Linux): a Vulkan driver and the `wgpu-native` v29 shared
+library (`libwgpu_native.so`). CI installs the official v29.0.1.1 release
+to `/usr/local` and proves a real headless render (`--headless-render`);
+see `.github/workflows/ci.yml`. Release tarballs/debs bundle
+`lib/libwgpu_native.so` next to the binary (the binary's rpath also covers
+`/usr/local/lib`). Without the renderer the binary still builds and
+`--help`/`--version` work, but opening the window exits 2 with a clear
+stderr line from `pkg/ui`.
 
-## What it does
-
-- Tray menu: layout switch (Avro Phonetic + Probhat,
-  National, Munir Optima, Avro Easy, Bornona), Bijoy output
-  toggle, top-bar toggle, Settings, About, Quit. Closing the
-  window hides to the tray.
-- Settings window: layout picker, autocorrect (learn on
-  commit), candidate count (1–9), dark/light theme (dark
-  default), Bijoy output, typing test with live composition,
-  clickable candidate buttons + popup under the field
-  (digits 1–9 pick, Space commits), committed output with
-  Copy, and the learned-dictionary viewer with Clear.
-- Top bar: frameless always-on-top strip (draggable) showing
-  layout + live composition, toggleable from the tray menu.
-- Settings persist via QSettings (`okhor/okhor-gui`); learned
-  words persist to `~/.local/share/okhor/userdict.tsv`
-  (`$OKHOR_USERDICT` overrides), shared with the IBus engine.
-
-Windows equivalent: `windows/src/okhor_tray.cpp`
-(`okhor-tray.exe`). macOS: `macos/Sources/SettingsWindow.swift`
-(menu-bar extra + Settings window in the IMK bundle).
+Window contents: compose field with live Bangla composition and candidate
+buttons, layout switcher (Avro Phonetic + five fixed layouts), Bijoy
+toggle, dark/light theme (dark default), copy/export to
+`okhor-output.txt`, clear input/output, committed-output pane, status
+line. `pkg/ui` has no tray/status-item API (and no Linux screen-reader /
+Wayland-IME support), so there is no tray icon or top-bar applet in
+v0.6.0 — documented in the main README "Known limits". The terminal
+program remains as `okhor-terminal-demo` (Blood `pkg/tui`, demo only).

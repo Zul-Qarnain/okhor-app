@@ -1,6 +1,6 @@
 pkgbase = okhor-app
 	pkgdesc = Bangla system keyboard (IBus input method) - type English, read Bangla in every app
-	pkgver = 0.5.1
+	pkgver = 0.6.0
 	pkgrel = 1
 	url = https://github.com/Zul-Qarnain/okhor-app
 	arch = x86_64
@@ -11,10 +11,18 @@ pkgbase = okhor-app
 	depends = ibus
 	depends = python
 	depends = python-gobject
+	depends = vulkan-icd-loader
+	depends = wayland
+	depends = libxcb
+	depends = xkbcommon
+	depends = harfbuzz
+	depends = fontconfig
+	depends = freetype2
 	optdepends = noto-fonts-bengali: Bengali font for rendering Bangla text
+	optdepends = wgpu-native: wgpu-native v29 runtime for the pkg/ui GUI (system install; the package also bundles libwgpu_native.so when present at build time)
 	options = !strip
 	options = !debug
-	source = git+https://github.com/Zul-Qarnain/okhor-app.git#tag=v0.5.1
+	source = git+https://github.com/Zul-Qarnain/okhor-app.git#tag=v0.6.0
 	sha256sums = SKIP
 
 pkgname = okhor-app
