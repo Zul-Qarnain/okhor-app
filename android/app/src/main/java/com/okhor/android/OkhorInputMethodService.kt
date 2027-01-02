@@ -147,7 +147,7 @@ class OkhorInputMethodService : InputMethodService() {
     private fun deleteLastGrapheme(connection: InputConnection) {
         val before = connection.getTextBeforeCursor(4096, 0) ?: return
         if (before.isEmpty()) return
-        val length = GraphemeText.lastLength(before).coerceAtMost(before.length)
+        val length = GraphemeText.lastLength(before.toString()).coerceAtMost(before.length)
         if (length > 0) connection.deleteSurroundingText(length, 0)
     }
 
