@@ -15,7 +15,7 @@ installs, mirroring the proven `.deb` layout:
 
 Runtime deps: `ibus`, `python`, `python-gobject` (the `.deb`'s
 `python3-gi` on Debian) plus the GUI's `vulkan-icd-loader`,
-`wayland`, `libxcb`, `xkbcommon`, `harfbuzz`, `fontconfig`,
+`wayland`, `libxcb`, `libxkbcommon`, `harfbuzz`, `fontconfig`,
 `freetype2` (and a wgpu-native v29 runtime — system package
 or the bundled copy). After installing, add **Okhor Bangla**
 in the desktop's IBus settings (GNOME: Settings → Keyboard →
@@ -57,7 +57,7 @@ makepkg -si                            # build + install (needs base-devel, git,
 Verify the built package contents:
 
 ```sh
-pacman -Qlp okhor-app-0.6.0-1-x86_64.pkg.tar.zst
+pacman -Qlp okhor-app-0.6.1-1-x86_64.pkg.tar.zst
 ```
 
 ## AUR submission

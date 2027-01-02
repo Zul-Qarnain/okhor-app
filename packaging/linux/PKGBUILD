@@ -9,13 +9,13 @@
 # makepkg copies this PKGBUILD's dir; we reference the repo
 # two levels up, which is where this file lives.)
 pkgname=okhor-app
-pkgver=0.6.0
+pkgver=0.6.1
 pkgrel=1
 pkgdesc="Okhor — Bangla keyboard (IBus engine + Blood pkg/ui GUI)"
 arch=('x86_64')
 url="https://github.com/Zul-Qarnain/okhor-app"
 license=('MIT')
-depends=('ibus' 'python' 'python-gobject' 'vulkan-icd-loader' 'wayland' 'libxcb' 'xkbcommon' 'harfbuzz' 'fontconfig' 'freetype2')
+depends=('ibus' 'python' 'python-gobject' 'vulkan-icd-loader' 'wayland' 'libxcb' 'libxkbcommon' 'harfbuzz' 'fontconfig' 'freetype2')
 makedepends=('blood' 'clang' 'lld')
 source=()
 sha256sums=()

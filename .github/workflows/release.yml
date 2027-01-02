@@ -163,15 +163,20 @@ jobs:
           blood build . --target android-arm64 --emit cdylib \
             --emit-header bridge/okhor_abi.h \
             -o android/app/src/main/jniLibs/arm64-v8a/libokhor.so
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
       - name: Test and assemble debug APK
         # Debug APK: signed with the standard debug key, no
         # secrets needed. Revisit when a stable release
         # keystore exists (see ANDROID-REPORT.md).
-        uses: gradle/gradle-build-action@v3
-        with:
-          working-directory: android
-          arguments: testDebugUnitTest assembleDebug
-          gradle-version: 8.7
+        # gradle/gradle-build-action is deprecated/replaced and
+        # silently ignored the `working-directory: android`
+        # input (run 53260842050: "Directory '.../okhor-app'
+        # does not contain a Gradle build"), so provision Gradle
+        # with setup-gradle and run it in android/ explicitly.
+        run: gradle testDebugUnitTest assembleDebug
+        working-directory: android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
@@ -203,7 +208,7 @@ jobs:
       - name: makepkg in archlinux container (tagged source)
         run: |
           docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
-            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb xkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
+            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb libxkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
             curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
             python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
             cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
@@ -264,11 +269,16 @@ jobs:
 
   release:
     needs: [linux, windows, macos, android, arch, appimage]
-    # Every artifact job is required: a release with empty/missing
-    # assets must fail here, never publish half-empty (run
-    # 53232445633 published nothing because all jobs failed; the
-    # old `if` also quietly tolerated a missing Android APK).
-    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' && needs.arch.result == 'success' && needs.appimage.result == 'success'
+    # Core desktop jobs (linux/windows/macos/appimage) are
+    # REQUIRED; arch/android are optional-but-attached-if-present.
+    # `always()` + the needs.*.result gate means this job still
+    # runs when only arch/android failed (run 53260842050 left a
+    # zero-asset release because the old all-six-required `if`
+    # skipped it despite four good artifacts). The assert step
+    # below then fails loudly unless every required core asset
+    # is actually in dist/ — a zero-asset release can never
+    # publish.
+    if: ${{ always() && contains(needs.*.result, 'success') && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.appimage.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -280,30 +290,62 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          # All jobs above are required, so the APK is here.
-          mv dist/app-debug.apk "dist/okhor-android-arm64-$TAG_NAME.apk"
+          # Android is optional: rename the APK only when the
+          # android job produced one; the assert step decides
+          # whether the required core assets are all present.
+          if [ -f dist/app-debug.apk ]; then
+            mv dist/app-debug.apk "dist/okhor-android-arm64-$TAG_NAME.apk"
+          else
+            echo "::warning::android job produced no APK (result: ${{ needs.android.result }}) — publishing without it"
+          fi
           ls -la dist
-      - name: Assert every release asset is present
+      - name: Assert required core release assets are present
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
-          # Fail loudly instead of publishing an empty release:
-          # each glob below must match at least one file, and the
-          # Linux tarball must contain the Blood GUI binary
-          # (packaging/package-linux.sh stages ./okhor-gui).
+          # Fail loudly instead of publishing an empty/half-empty
+          # release: every REQUIRED core glob (linux tarball+deb,
+          # windows zip, macos zip, AppImage) must match at least
+          # one file, and the Linux tarball must contain the
+          # Blood GUI binary (packaging/package-linux.sh stages
+          # ./okhor-gui). Arch/Android assets are attached when
+          # their jobs succeeded and only warned about when not —
+          # they can no longer sink (or silently empty) the whole
+          # release. Run 53260842050 published zero assets because
+          # the old all-or-nothing gate skipped this job entirely.
+          echo "needs: $NEEDS_JSON"
           cd dist
+          missing=0
           for pat in 'okhor-linux-x86_64-*.tar.gz' 'okhor-linux-x86_64_*.deb' \
                      'okhor-windows-x86_64-*.zip' 'okhor-macos-*.zip' \
-                     'okhor-android-arm64-*.apk' 'okhor-app-*.pkg.tar.zst' \
                      'Okhor-x86_64.AppImage'; do
-            ls $pat >/dev/null
+            if ! ls $pat >/dev/null 2>&1; then
+              echo "::error::required core release asset missing: $pat"
+              missing=1
+            fi
           done
-          tar -tzf okhor-linux-x86_64-*.tar.gz | grep -qx '.*okhor-gui' \
-            || { echo "::error::okhor-gui missing from Linux tarball"; exit 1; }
+          if [ "$missing" -eq 0 ]; then
+            tar -tzf okhor-linux-x86_64-*.tar.gz | grep -qx '.*okhor-gui' \
+              || { echo "::error::okhor-gui missing from Linux tarball"; missing=1; }
+          fi
+          for pat in 'okhor-android-arm64-*.apk' 'okhor-app-*.pkg.tar.zst'; do
+            if ls $pat >/dev/null 2>&1; then
+              echo "optional asset present: $pat"
+            else
+              echo "::warning::optional asset absent (job failed/skipped): $pat"
+            fi
+          done
           ls -la
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::required core assets missing — refusing to publish an incomplete release"
+            exit 1
+          fi
       - name: Checksums
         run: |
           cd dist
-          # Hash every asset (all jobs required above, and the
-          # assert step verified each glob matches).
+          # Hash every asset that is present (required core
+          # assets verified by the assert step; arch/android
+          # hashed only when their jobs produced them).
           for f in okhor-linux-x86_64-*.tar.gz okhor-linux-x86_64_*.deb \
                    okhor-windows-x86_64-*.zip okhor-macos-*.zip \
                    okhor-android-arm64-*.apk okhor-app-*.pkg.tar.zst \
@@ -313,6 +355,10 @@ jobs:
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
+          # Required core globs were asserted present above;
+          # optional arch/android globs simply match nothing
+          # when those jobs failed (hence false, not an error).
+          fail_on_unmatched_files: false
           files: |
             dist/okhor-linux-x86_64-*.tar.gz
             dist/okhor-linux-x86_64_*.deb

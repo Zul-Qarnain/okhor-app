@@ -1,12 +1,12 @@
 # Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
 pkgname=okhor-app
-pkgver=0.6.0
+pkgver=0.6.1
 pkgrel=1
 pkgdesc="Bangla system keyboard (IBus input method) - type English, read Bangla in every app"
 arch=('x86_64')
 url="https://github.com/Zul-Qarnain/okhor-app"
 license=('MIT')
-depends=('ibus' 'python' 'python-gobject' 'vulkan-icd-loader' 'wayland' 'libxcb' 'xkbcommon' 'harfbuzz' 'fontconfig' 'freetype2')
+depends=('ibus' 'python' 'python-gobject' 'vulkan-icd-loader' 'wayland' 'libxcb' 'libxkbcommon' 'harfbuzz' 'fontconfig' 'freetype2')
 makedepends=('git' 'clang' 'lld')
 optdepends=('noto-fonts-bengali: Bengali font for rendering Bangla text'
             'wgpu-native: wgpu-native v29 runtime for the pkg/ui GUI (system install; the package also bundles libwgpu_native.so when present at build time)')
@@ -35,7 +35,7 @@ build() {
     blood pkg fetch
     blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
     # Headline Blood pkg/ui GUI. The ui FFI host is Linux-optional:
-    # headers/libs for wayland/xcb/xkbcommon/harfbuzz/fontconfig/
+    # headers/libs for wayland/xcb/libxkbcommon/harfbuzz/fontconfig/
     # freetype + wgpu-native v29 in /usr/local (or /usr) enable the
     # real renderer; without wgpu the binary still builds (--help
     # works, window open exits 2). CI installs wgpu-native v29 to

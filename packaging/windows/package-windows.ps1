@@ -1,6 +1,6 @@
 # Stage the Windows download zip from built DLLs (PowerShell).
 # Run by .github/workflows/release.yml (and usable locally):
-#   pwsh -File packaging/package-windows.ps1 -Version v0.6.0
+#   pwsh -File packaging/package-windows.ps1 -Version v0.6.1
 # Expects build-win/Release/okhor-tip.dll and
 # bridge/okhor-bridge.dll and okhor-gui.exe (Blood pkg/ui GUI;
 # `blood build okhorapp.gui.main -o okhor-gui.exe`) in the repo
@@ -8,7 +8,7 @@
 # both DLLs, the GUI exe, register/unregister scripts and
 # README.txt. (The old C++ okhor-tray.exe is gone in v0.6.0.)
 param(
-    [string]$Version = "v0.6.0",
+    [string]$Version = "v0.6.1",
     [string]$OutDir = "dist"
 )
 $ErrorActionPreference = "Stop"

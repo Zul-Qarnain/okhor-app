@@ -10,7 +10,7 @@
 #                                ~/.local/wgpu-native/lib/)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
-#   packaging/package-linux.sh [v0.6.0] [outdir=dist]
+#   packaging/package-linux.sh [v0.6.1] [outdir=dist]
 #
 # Outputs in <outdir>:
 #   okhor-linux-x86_64-<tag>/...            staged tarball tree
@@ -18,7 +18,7 @@
 #   okhor-linux-x86_64_<ver>_amd64.deb      system-wide .deb
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.6.0}"
+TAG="${1:-v0.6.1}"
 VER="${TAG#v}"
 OUT="${2:-dist}"
 

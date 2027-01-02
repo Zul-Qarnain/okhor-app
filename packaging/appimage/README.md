@@ -46,8 +46,8 @@ the Arch package / .deb.
 blood pkg fetch
 blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
 blood build okhorapp.main -o okhor-app
-DRY_RUN=1 sh packaging/appimage/build-appimage.sh v0.6.0 dist   # stage + list only
-sh packaging/appimage/build-appimage.sh v0.6.0 dist             # full build
+DRY_RUN=1 sh packaging/appimage/build-appimage.sh v0.6.1 dist   # stage + list only
+sh packaging/appimage/build-appimage.sh v0.6.1 dist             # full build
 ```
 
 `appimagetool` resolution: `$APPIMAGETOOL` env, else `PATH`,

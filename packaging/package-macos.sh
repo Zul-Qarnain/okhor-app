@@ -4,14 +4,14 @@
 #   okhor-gui                      (optional Blood pkg/ui GUI binary;
 #                                   `blood build okhorapp.gui.main`)
 #
-#   packaging/package-macos.sh [v0.6.0] [outdir=dist]
+#   packaging/package-macos.sh [v0.6.1] [outdir=dist]
 #
 # Output: <outdir>/okhor-macos-<tag>.zip containing
 # OkhorInputMethod.app + okhor-gui (when built) +
 # install.sh/uninstall.sh + README.txt.
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.6.0}"
+TAG="${1:-v0.6.1}"
 OUT="${2:-dist}"
 APP="build/OkhorInputMethod.app"
 

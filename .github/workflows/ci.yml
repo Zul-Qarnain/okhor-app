@@ -116,7 +116,7 @@ jobs:
       - name: makepkg in archlinux container (local tarball)
         run: |
           docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
-            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb xkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
+            pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb libxkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
             curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
             python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
             cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
@@ -313,12 +313,18 @@ jobs:
           blood build . --target android-arm64 --emit cdylib \
             --emit-header bridge/okhor_abi.h \
             -o android/app/src/main/jniLibs/arm64-v8a/libokhor.so
-      - name: Test and assemble debug APK
-        uses: gradle/gradle-build-action@v3
+      - uses: gradle/actions/setup-gradle@v3
         with:
-          working-directory: android
-          arguments: testDebugUnitTest assembleDebug
           gradle-version: 8.7
+      - name: Test and assemble debug APK
+        # gradle/gradle-build-action is deprecated/replaced and
+        # silently ignored the `working-directory: android`
+        # input (release run 53260842050: "Directory
+        # '.../okhor-app' does not contain a Gradle build"), so
+        # provision Gradle with setup-gradle and run it in
+        # android/ (settings.gradle.kts) explicitly.
+        run: gradle testDebugUnitTest assembleDebug
+        working-directory: android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error

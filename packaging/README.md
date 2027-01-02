@@ -30,24 +30,24 @@ blood pkg fetch
 blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
 blood build okhorapp.gui.main -o okhor-gui
 blood build okhorapp.main -o okhor-terminal-demo
-sh packaging/package-linux.sh v0.6.0 dist
-tar -tzf dist/okhor-linux-x86_64-v0.6.0.tar.gz
-dpkg-deb --contents dist/okhor-linux-x86_64_0.6.0_amd64.deb
+sh packaging/package-linux.sh v0.6.1 dist
+tar -tzf dist/okhor-linux-x86_64-v0.6.1.tar.gz
+dpkg-deb --contents dist/okhor-linux-x86_64_0.6.1_amd64.deb
 ```
 
 Arch + AppImage dry-runs (Linux):
 
 ```sh
 # AppImage staging only (no appimagetool needed):
-DRY_RUN=1 sh packaging/appimage/build-appimage.sh v0.6.0 dist
+DRY_RUN=1 sh packaging/appimage/build-appimage.sh v0.6.1 dist
 # Full AppImage (downloads appimagetool if absent):
-sh packaging/appimage/build-appimage.sh v0.6.0 dist
+sh packaging/appimage/build-appimage.sh v0.6.1 dist
 ./dist/Okhor-x86_64.AppImage --appimage-extract-and-run --version   # GUI --version exits before any window
 
 # Arch: needs Blood 0.0.27 + clang/lld + base-devel (packaging/arch/README.md)
 bash -n packaging/arch/PKGBUILD
 cd packaging/arch && makepkg --printsrcinfo > .SRCINFO && makepkg
-pacman -Qlp okhor-app-0.6.0-1-x86_64.pkg.tar.zst
+pacman -Qlp okhor-app-0.6.1-1-x86_64.pkg.tar.zst
 ```
 
 Windows CMake note: `windows/CMakeLists.txt` defaults

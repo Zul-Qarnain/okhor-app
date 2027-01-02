@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.6.1] — 2027-01-02
+
+Release fix for v0.6.0 (run 53260842050: linux/windows/macos/
+appimage succeeded, arch + android failed, and the
+all-or-nothing release gate skipped the release job —
+zero assets published despite four good artifacts). No
+app/engine feature change.
+
+- **Arch (`xkbcommon` → `libxkbcommon`):** the container
+  `pacman -Syu` line and both PKGBUILD `depends` lists named
+  `xkbcommon`, which is not an Arch package (`error: target
+  not found: xkbcommon`). The package is `libxkbcommon`
+  (extra repo; provides `libxkbcommon.so`). Fixed in
+  `release.yml` + `ci.yml`, `packaging/arch/PKGBUILD` (+
+  `.SRCINFO`, kept in sync), `packaging/linux/PKGBUILD`,
+  and the Arch README. `pkgver` → 0.6.1 (`.SRCINFO`
+  `source=…#tag=v0.6.1`).
+- **Android (Gradle ran in the repo root):**
+  `gradle/gradle-build-action@v3` is deprecated/replaced
+  and silently ignored its `working-directory: android`
+  input, so Gradle ran at the checkout root and failed
+  with "Directory '.../okhor-app' does not contain a
+  Gradle build" (no `settings.gradle*` there; the project
+  lives in `android/`). Replaced with
+  `gradle/actions/setup-gradle@v3` (`gradle-version: 8.7`)
+  plus an explicit `run: gradle testDebugUnitTest
+  assembleDebug` step with `working-directory: android`,
+  in both `release.yml` and `ci.yml`. All steps before it
+  (SDK packages, `blood pkg fetch`, NDK locate, ARM64
+  cdylib build) already succeeded in the failed run.
+- **Release job hardened (never zero-asset again):** the
+  gate is now `always() && contains(needs.*.result,
+  'success')` plus the four core jobs (linux, windows,
+  macos, appimage) required — arch/android failures no
+  longer skip the release. Whatever artifacts succeeded
+  are downloaded and attached (APK rename is conditional,
+  checksums hash only present files, optional globs use
+  `fail_on_unmatched_files: false`), and a new assert step
+  fails the release unless every required core asset
+  (Linux tarball+.deb with `okhor-gui` inside, Windows
+  zip, macOS zip, AppImage) is present in `dist/`.
+- Version bumped to 0.6.1 everywhere current-version
+  (`package.blood`, `src/state.blood`, Info.plist,
+  `okhor.xml`, Android versionName/code 8, iOS
+  marketing/build 8, packaging defaults, PKGBUILDs +
+  `.SRCINFO`, README/download page links). Engine dep
+  unchanged at v0.5.1; `package.lock` untouched (no dep
+  edge changed).
+
 ## [0.6.0] — 2027-01-02
 
 **ALL Okhor app code is now Blood.** The desktop GUI is
