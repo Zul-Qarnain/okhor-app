@@ -51,7 +51,7 @@ makepkg -si                            # build + install (needs base-devel, git,
 Verify the built package contents:
 
 ```sh
-pacman -Qlp okhor-app-0.5.0-1-x86_64.pkg.tar.zst
+pacman -Qlp okhor-app-0.5.1-1-x86_64.pkg.tar.zst
 ```
 
 ## AUR submission

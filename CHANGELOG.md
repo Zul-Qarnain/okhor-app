@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.5.1] — 2027-01-02
+
+Release fix for v0.5.0 (run 53232445633: every job failed, no
+assets attached). No app/engine feature change — the fixes are
+the lockfile, CI SDK setup, release gating, and versioning:
+
+- **package.lock regenerated** against the published engine
+  v0.5.1 (`blood pkg update okhor`): the committed lock still
+  pinned engine v0.5.0 (`5a7406f`) while `package.blood` pins
+  tag `v0.5.1`, so `blood pkg fetch` aborted in every job with
+  "package.lock: `okhor` exceeds its package.blood edge: the
+  ref pin" (the engine tag was recreated at `24b489b` on
+  GitHub after the lock was written). The lock now pins
+  `refs/tags/v0.5.1` = `24b489b2c674…`. This single stale pin
+  was also the Arch job's `build()` failure (makepkg aborts
+  when `blood pkg fetch` exits nonzero).
+- **Android SDK setup fixed** (`release.yml` + `ci.yml`):
+  `android-actions/setup-android@v3` was given nonexistent
+  inputs (`android-sdk`/`ndk`/`cmake`), which were ignored, so
+  the action installed its default packages
+  `tools platform-tools` — legacy `tools` no longer exists in
+  the SDK repository ("Failed to find package 'tools'"). The
+  workflow now passes the action's real inputs: pinned stable
+  cmdline-tools (`12266719` = 16.0), licenses accepted, and
+  exactly the packages the Gradle build needs
+  (`platform-tools platforms;android-34 build-tools;34.0.0
+  ndk;27.0.12077973 cmake;3.22.1`).
+- **Release job hardened:** Android is now required (was
+  silently optional), and a new assert step fails the release
+  if any expected asset glob is empty or `okhor-gui` is missing
+  from the Linux tarball — GUI/AppImage/Arch/Android artifacts
+  must attach or the release does not publish.
+- **Arch PKGBUILD:** `pkgver` 0.5.1 (+ `.SRCINFO` regenerated
+  to match) and a `build()` guard that fails with a clear
+  message when the Blood toolchain is not on PATH.
+- Version bumped to 0.5.1 everywhere current-version
+  (`package.blood`, `src/state.blood`, Info.plist, `okhor.xml`,
+  Android `versionName`/code 6, iOS marketing/build 6, GUI,
+  packaging defaults, README/download page links).
+
 ## [0.5.0] — 2027-01-02
 
 Everything lands in one release: the real GUI app, Arch +

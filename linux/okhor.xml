@@ -5,7 +5,7 @@
 <component>
   <name>org.freedesktop.IBus.Okhora</name>
   <description>Okhor Bangla input method (Avro Phonetic and fixed layouts)</description>
-  <version>0.5.0</version>
+  <version>0.5.1</version>
   <author>Mohammad Shihab Hossain</author>
   <license>MIT</license>
   <homepage>https://github.com/Zul-Qarnain/okhor-app</homepage>

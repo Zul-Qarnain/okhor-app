@@ -14,7 +14,7 @@ INSTALL (no building needed)
    Start menu > type "cmd" > right-click > Run as administrator.
 3. In that window, go to the extracted folder, e.g.:
 
-       cd %USERPROFILE%\Downloads\okhor-windows-x86_64-v0.5.0
+       cd %USERPROFILE%\Downloads\okhor-windows-x86_64-v0.5.1
        register-okhor.cmd
 
    This copies both DLLs to %ProgramFiles%\Okhor and

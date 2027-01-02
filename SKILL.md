@@ -31,7 +31,7 @@ notes:
   - Engine calls go through okhor.session_* /
     okhor.userdict_* / okhor.unicode_to_bijoy /
     okhor.dictionary_count / okhor.version. The engine is
-    pinned by git dep to Zul-Qarnain/blood-okhor v0.5.0 in
+    pinned by git dep to Zul-Qarnain/blood-okhor v0.5.1 in
     package.blood + package.lock; never edit the fetched
     copy (regenerate/fetch instead).
   - Learned pairs persist as TSV via userdict_export to

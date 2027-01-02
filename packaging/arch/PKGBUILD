@@ -1,6 +1,6 @@
 # Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
 pkgname=okhor-app
-pkgver=0.5.0
+pkgver=0.5.1
 pkgrel=1
 pkgdesc="Bangla system keyboard (IBus input method) - type English, read Bangla in every app"
 arch=('x86_64')
@@ -23,6 +23,18 @@ options=('!strip' '!debug')
 
 build() {
     cd "${srcdir}/okhor-app"
+    # Fail with a clear message instead of a bare "blood: command
+    # not found" (Blood is not in the Arch repos; see note above).
+    command -v blood >/dev/null || {
+        echo "ERROR: blood toolchain not on PATH (install Blood 0.0.27, see packaging/arch/README.md)" >&2
+        return 1
+    }
+    # `blood pkg fetch` validates package.lock against the
+    # package.blood edge pins — a stale lock (okhor v0.5.0 ref pin
+    # when package.blood pins tag v0.5.1) aborts build() here
+    # with "package.lock: `okhor` exceeds its package.blood edge:
+    # the ref pin" (release run 53232445633). Regenerate the lock
+    # with `blood pkg update okhor` whenever the engine tag moves.
     blood pkg fetch
     blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
     blood build okhorapp.main -o okhor-app

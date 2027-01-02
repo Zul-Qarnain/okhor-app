@@ -15,10 +15,10 @@ architecture understanding only.
 Dependencies
 ------------
 1. Okhor engine (Bangla input logic) — Zul-Qarnain/blood-okhor
-   v0.5.0, fetched as a git dependency
+   v0.5.1, fetched as a git dependency
    (Dep { name: "okhor", source: .Git { url:
    "https://github.com/Zul-Qarnain/blood-okhor.git",
-   tag: "v0.5.0" } }, pinned in package.lock).
+   tag: "v0.5.1" } }, pinned in package.lock).
    The engine is an original clean-room Blood implementation
    (no code copied from Avro Keyboard or OpenBangla
    Keyboard). Its code is MIT; its bundled data carries

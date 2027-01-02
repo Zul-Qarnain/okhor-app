@@ -4,7 +4,7 @@
 #   okhor-app            (required terminal binary)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
-#   packaging/appimage/build-appimage.sh [v0.5.0] [outdir=dist] [--dry-run]
+#   packaging/appimage/build-appimage.sh [v0.5.1] [outdir=dist] [--dry-run]
 #   DRY_RUN=1 sh packaging/appimage/build-appimage.sh [tag] [outdir]
 #
 # AppDir contents:
@@ -20,7 +20,7 @@
 # (run with --appimage-extract-and-run, so no FUSE needed in CI).
 set -eu
 cd "$(dirname "$0")/../.."
-TAG="v0.5.0"
+TAG="v0.5.1"
 OUT="dist"
 DRY_RUN="${DRY_RUN:-}"
 for arg in "$@"; do

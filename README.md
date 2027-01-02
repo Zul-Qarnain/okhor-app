@@ -20,7 +20,7 @@ TSF DLL; macOS adds a menu-bar extra + Settings window to the bundle. Screenshot
 
 All platform shells drive one shared engine — the
 [Okhor engine](https://github.com/Zul-Qarnain/blood-okhor)
-v0.5.0 — through a small C ABI implemented in
+v0.5.1 — through a small C ABI implemented in
 [`src/bridge.blood`](src/bridge.blood) (`bridge/okhor_abi.h`):
 session new/feed/backspace/commit/candidates/layout/learn,
 UTF-8 in and out. The original terminal program (`pkg/tui`) is
@@ -34,12 +34,12 @@ surface, not the headline app anymore.
 
 | Your system | Download | Install |
 | --- | --- | --- |
-| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.5.0.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.5.0_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
-| 🐧 Arch Linux | [.pkg.tar.zst](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.5.0-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./okhor-app-*.pkg.tar.zst` (AUR-ready files in `packaging/arch/`), then add **Okhor Bangla** as below |
+| 🐧 Linux | [tar.gz](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64-v0.5.1.tar.gz) · [.deb](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-linux-x86_64_0.5.1_amd64.deb) | Extract, run `./install.sh` (tarball) or `sudo apt install ./okhor-*.deb`, then add **Okhor Bangla** in Settings → Keyboard → Input Sources |
+| 🐧 Arch Linux | [.pkg.tar.zst](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-app-0.5.1-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./okhor-app-*.pkg.tar.zst` (AUR-ready files in `packaging/arch/`), then add **Okhor Bangla** as below |
 | 🐧 Any distro (AppImage) | [Okhor-x86_64.AppImage](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/Okhor-x86_64.AppImage) | Run it; first run offers the per-user IBus install (an AppImage cannot register a system keyboard — see `packaging/appimage/README.md`) |
-| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.5.0.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
-| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.5.0.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
-| 🤖 Android | [.apk](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.5.0.apk) | Sideload the APK (Android 9+, ARM64), then enable **Okhor Bangla** in Settings → Languages & input → On-screen keyboard. Debug-signed build for now |
+| 🪟 Windows | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-windows-x86_64-v0.5.1.zip) | Extract, run `register-okhor.cmd` in an elevated Command Prompt, then add **Okhor Bangla** under Language & region (switch with Win+Space) |
+| 🍎 macOS | [.zip](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-macos-v0.5.1.zip) | Extract, run `sh install.sh`, then add **Okhor Bangla** in System Settings → Keyboard → Input Sources |
+| 🤖 Android | [.apk](https://github.com/Zul-Qarnain/okhor-app/releases/latest/download/okhor-android-arm64-v0.5.1.apk) | Sideload the APK (Android 9+, ARM64), then enable **Okhor Bangla** in Settings → Languages & input → On-screen keyboard. Debug-signed build for now |
 | 🍎 iOS | — no IPA — | **No download yet, honestly:** iOS keyboards need a signed build and distribution signing needs a paid Apple Developer membership. Build from source on a Mac — see `ios/README.md` |
 
 Each download is self-contained (engine + installer + README
@@ -76,7 +76,7 @@ Then add the input method: **GNOME Settings → Keyboard →
 Input Sources → + → Bangla → Okhor Bangla** (or your desktop's
 IBus settings, engine `okhor`).
 
-**Arch package:** `sudo pacman -U okhor-app-0.5.0-1-x86_64.pkg.tar.zst`
+**Arch package:** `sudo pacman -U okhor-app-0.5.1-1-x86_64.pkg.tar.zst`
 from the release page, or build the AUR-ready files in
 `packaging/arch/` (`makepkg -si` there; needs Blood 0.0.27 +
 clang/lld — see `packaging/arch/README.md`). Installs the same
@@ -240,7 +240,7 @@ Files the shells write: per-user learned dictionary (Android: the app's private 
 the terminal app only, `okhor-userdict.tsv` /
 `okhor-output.txt` in the working directory.
 
-## Honest limits (v0.5.0)
+## Honest limits (v0.5.1)
 
 - Number keys 1–9 pick candidates while composing, so a word
   cannot *start* with those digits (the usual IME trade-off).

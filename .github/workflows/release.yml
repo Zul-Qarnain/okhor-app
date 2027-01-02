@@ -107,11 +107,24 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # setup-android@v3 accepts only cmdline-tools-version /
+      # accept-android-sdk-licenses /
+      # log-accepted-android-sdk-licenses / packages. The previous
+      # android-sdk/ndk/cmake inputs did not exist and were ignored,
+      # so the action fell back to its default packages
+      # "tools platform-tools" — and legacy `tools` was removed from
+      # the SDK repository (sdkmanager: "Failed to find package
+      # 'tools'", run 53232445633). Install exactly what the Gradle
+      # build needs (compileSdk/targetSdk 34, ndkVersion
+      # 27.0.12077973, CMake 3.22.1 — android/app/build.gradle.kts)
+      # from the stable channel (cmdline-tools 12266719 = 16.0,
+      # pinned explicitly instead of following latest).
       - uses: android-actions/setup-android@v3
         with:
-          android-sdk: 34
-          ndk: 27.0.12077973
-          cmake: 3.22.1
+          cmdline-tools-version: "12266719"
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.0.12077973 cmake;3.22.1"
       - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
         with:
           blood-version: 0.0.27
@@ -205,7 +218,11 @@ jobs:
 
   release:
     needs: [linux, windows, macos, android, arch, appimage]
-    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.arch.result == 'success' && needs.appimage.result == 'success'
+    # Every artifact job is required: a release with empty/missing
+    # assets must fail here, never publish half-empty (run
+    # 53232445633 published nothing because all jobs failed; the
+    # old `if` also quietly tolerated a missing Android APK).
+    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' && needs.arch.result == 'success' && needs.appimage.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -217,19 +234,30 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          # Android job is optional in `needs` below (a failure
-          # there must not block the desktop artifacts), so the
-          # APK may be absent; name it only when present.
-          if ls dist/app-debug.apk >/dev/null 2>&1; then
-            mv dist/app-debug.apk "dist/okhor-android-arm64-$TAG_NAME.apk"
-          fi
+          # All jobs above are required, so the APK is here.
+          mv dist/app-debug.apk "dist/okhor-android-arm64-$TAG_NAME.apk"
           ls -la dist
+      - name: Assert every release asset is present
+        run: |
+          # Fail loudly instead of publishing an empty release:
+          # each glob below must match at least one file, and the
+          # Linux tarball must contain the Qt6 GUI binary
+          # (packaging/package-linux.sh stages build-gui/okhor-gui).
+          cd dist
+          for pat in 'okhor-linux-x86_64-*.tar.gz' 'okhor-linux-x86_64_*.deb' \
+                     'okhor-windows-x86_64-*.zip' 'okhor-macos-*.zip' \
+                     'okhor-android-arm64-*.apk' 'okhor-app-*.pkg.tar.zst' \
+                     'Okhor-x86_64.AppImage'; do
+            ls $pat >/dev/null
+          done
+          tar -tzf okhor-linux-x86_64-*.tar.gz | grep -qx '.*okhor-gui' \
+            || { echo "::error::okhor-gui missing from Linux tarball"; exit 1; }
+          ls -la
       - name: Checksums
         run: |
           cd dist
-          # Hash every asset that is present (Android stays
-          # optional; the desktop/Arch/AppImage jobs are
-          # required in the `if` above, so theirs are here).
+          # Hash every asset (all jobs required above, and the
+          # assert step verified each glob matches).
           for f in okhor-linux-x86_64-*.tar.gz okhor-linux-x86_64_*.deb \
                    okhor-windows-x86_64-*.zip okhor-macos-*.zip \
                    okhor-android-arm64-*.apk okhor-app-*.pkg.tar.zst \

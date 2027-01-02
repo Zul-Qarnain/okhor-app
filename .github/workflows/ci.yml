@@ -228,11 +228,24 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # setup-android@v3 accepts only cmdline-tools-version /
+      # accept-android-sdk-licenses /
+      # log-accepted-android-sdk-licenses / packages. The previous
+      # android-sdk/ndk/cmake inputs did not exist and were ignored,
+      # so the action fell back to its default packages
+      # "tools platform-tools" — and legacy `tools` was removed from
+      # the SDK repository (sdkmanager: "Failed to find package
+      # 'tools'", release run 53232445633). Install exactly what the
+      # Gradle build needs (compileSdk/targetSdk 34, ndkVersion
+      # 27.0.12077973, CMake 3.22.1 — android/app/build.gradle.kts)
+      # from the stable channel (cmdline-tools 12266719 = 16.0,
+      # pinned explicitly instead of following latest).
       - uses: android-actions/setup-android@v3
         with:
-          android-sdk: 34
-          ndk: 27.0.12077973
-          cmake: 3.22.1
+          cmdline-tools-version: "12266719"
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.0.12077973 cmake;3.22.1"
       - uses: acifani/setup-blood@ad1446db69e23a2badbdf54ec6f10f6fbffbdf04 # v1.0.0
         with:
           blood-version: 0.0.27

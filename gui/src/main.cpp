@@ -14,7 +14,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("okhor"));
     QCoreApplication::setApplicationName(QStringLiteral("okhor-gui"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.5.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.5.1"));
 
     const QStringList args = QCoreApplication::arguments();
     if (args.contains(QStringLiteral("--help")) || args.contains(QStringLiteral("-h"))) {
@@ -29,7 +29,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     if (args.contains(QStringLiteral("--version"))) {
-        std::printf("okhor-gui 0.5.0\n");
+        std::printf("okhor-gui 0.5.1\n");
         return 0;
     }
 
