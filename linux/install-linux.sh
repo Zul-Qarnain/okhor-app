@@ -15,6 +15,9 @@ DEST="${XDG_DATA_HOME:-$HOME/.local/share}/okhor"
 COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/ibus/component"
 
 if [ "${1:-}" = "--uninstall" ]; then
+    if [ -f "$DEST/register-ibus.sh" ]; then
+        sh "$DEST/register-ibus.sh" --remove || true
+    fi
     rm -rf "$DEST" "$COMP_DIR/okhor.xml"
     ibus restart 2>/dev/null || true
     echo "Okhor IBus engine removed."
@@ -39,7 +42,8 @@ command -v python3 >/dev/null || { echo "error: python3 required" >&2; exit 1; }
 
 mkdir -p "$DEST" "$COMP_DIR"
 cp bridge/libokhor.so "$DEST/"
-cp linux/okhor_engine.py linux/okhor_ibus.py linux/okhor.svg "$DEST/"
+cp linux/okhor_engine.py linux/okhor_ibus.py linux/okhor.svg \
+   linux/register-ibus.sh "$DEST/"
 cp linux/okhor-ibus-engine "$DEST/"
 chmod +x "$DEST/okhor-ibus-engine"
 
@@ -52,14 +56,24 @@ if command -v ibus >/dev/null 2>&1; then
     echo "IBus restarted."
 else
     echo "note: ibus not found on PATH; install IBus for your desktop"
-    echo "      (e.g. apt install ibus, then log in again)."
+    echo "      (e.g. sudo apt install ibus python3-gi, then log in again)."
 fi
+# Adds ('ibus','okhor') to GNOME input sources, restarts IBus
+# and verifies `ibus list-engine` shows okhor (top-bar অ icon
+# appears in GNOME once Okhor is the active input source).
+sh "$DEST/register-ibus.sh" || true
 
 echo ""
 echo "Installed to $DEST"
-echo "Now add the input method:"
+echo "The installer added Okhor to GNOME input sources when gsettings"
+echo "is available. If not, add it manually:"
 echo "  GNOME : Settings > Keyboard > Input Sources > + > Bangla > Okhor Bangla"
 echo "  other : your desktop's IBus/input-method settings, add 'okhor'"
-echo "Type English (Avro Phonetic); Space commits + learns, 1-9 pick a"
-echo "candidate, Backspace edits, Esc cancels. Switch layout from the"
-echo "IBus panel's Okhor layout property."
+echo "Switch with Super+Space (GNOME default); the top bar shows অ"
+echo "while Okhor is active. Type English (Avro Phonetic); Space"
+echo "commits the selected candidate + learns (and passes through),"
+echo "Arrows/Tab move the selection, 1-9 pick a candidate,"
+echo "Backspace edits, Esc cancels. Switch layout from the IBus"
+echo "panel's Okhor layout property. The Blood pkg/ui window"
+echo "('Okhor Bangla Keyboard') is a secondary settings/typing-test"
+echo "window only -- the system keyboard is this IBus engine."

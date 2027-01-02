@@ -24,7 +24,7 @@ COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/ibus/component"
     echo "or from an installed /usr prefix layout (share/okhor next to bin/)." >&2
     exit 1
 }
-for f in okhor_engine.py okhor_ibus.py okhor-ibus-engine okhor.svg okhor.xml; do
+for f in okhor_engine.py okhor_ibus.py okhor-ibus-engine okhor.svg okhor.xml register-ibus.sh; do
     [ -f "$ENGINE/$f" ] || { echo "error: $ENGINE/$f missing" >&2; exit 1; }
 done
 command -v python3 >/dev/null 2>&1 || {
@@ -34,7 +34,8 @@ command -v python3 >/dev/null 2>&1 || {
 
 mkdir -p "$DEST" "$COMP_DIR"
 cp "$ENGINE/libokhor.so" "$ENGINE/okhor_engine.py" "$ENGINE/okhor_ibus.py" \
-   "$ENGINE/okhor-ibus-engine" "$ENGINE/okhor.svg" "$ENGINE/okhor.xml" "$DEST/"
+   "$ENGINE/okhor-ibus-engine" "$ENGINE/okhor.svg" "$ENGINE/okhor.xml" \
+   "$ENGINE/register-ibus.sh" "$DEST/"
 chmod +x "$DEST/okhor-ibus-engine"
 
 sed -e "s|@EXEC@|$DEST/okhor-ibus-engine|" \
@@ -49,13 +50,17 @@ else
     echo "      Install IBus for your desktop (e.g. sudo pacman -S ibus), log in again,"
     echo "      then add Okhor Bangla as an input source."
 fi
+# Add ('ibus','okhor') to GNOME input sources + verify listing.
+sh "$DEST/register-ibus.sh" || true
 
 echo ""
 echo "Okhor IBus engine installed for this user:"
 echo "  $DEST"
 echo "  $COMP_DIR/okhor.xml"
 echo ""
-echo "Next: add the keyboard:"
+echo "Okhor was added to GNOME input sources when gsettings is"
+echo "available (top bar shows অ while active; Super+Space switches)."
+echo "Otherwise add the keyboard manually:"
 echo "  GNOME : Settings > Keyboard > Input Sources > + > Bangla > Okhor Bangla"
 echo "  KDE   : System Settings > Input Devices > Keyboard > Configure Input"
 echo "          Methods (IBus) > add 'Okhor Bangla'"

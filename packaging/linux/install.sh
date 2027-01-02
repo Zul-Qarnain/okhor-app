@@ -27,9 +27,11 @@ cp "$HERE"/engine/libokhor.so \
    "$HERE"/engine/okhor-ibus-engine \
    "$HERE"/engine/okhor.svg \
    "$DEST/"
+[ -f "$HERE/engine/register-ibus.sh" ] && cp "$HERE/engine/register-ibus.sh" "$DEST/"
 chmod +x "$DEST/okhor-ibus-engine"
 
-# GUI app (headline, Blood pkg/ui): window + desktop entry.
+# Secondary settings/test window (Blood pkg/ui) + desktop entry.
+# The headline product is the IBus engine installed above.
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 if [ -f "$HERE/okhor-gui" ]; then
@@ -53,7 +55,7 @@ if [ -f "$HERE/okhor-gui" ]; then
     sed -e "s|^Exec=okhor-gui|Exec=$DEST/okhor-gui|" \
         -e "s|^Icon=okhor-gui|Icon=$ICON_DIR/okhor-gui.svg|" \
         "$HERE/okhor-gui.desktop" > "$APPS_DIR/okhor-gui.desktop"
-    echo "GUI app installed ('Okhor Bangla Keyboard' in your app list)."
+    echo "Settings window installed ('Okhor Bangla Keyboard' in your app list; secondary to the IBus keyboard)."
 else
     echo "note: bundled okhor-gui not found; skipping the GUI app (IBus engine only)."
 fi
@@ -67,24 +69,35 @@ if command -v ibus >/dev/null 2>&1; then
     echo "IBus restarted."
 else
     echo "note: 'ibus' was not found on PATH."
-    echo "      Install IBus for your desktop (e.g. sudo apt install ibus),"
+    echo "      Install IBus for your desktop (e.g. sudo apt install ibus python3-gi),"
     echo "      log out and back in, then add Okhor Bangla as an input source."
+fi
+# One-command registration: adds ('ibus','okhor') to GNOME
+# input sources, restarts IBus, verifies the engine lists.
+if [ -f "$DEST/register-ibus.sh" ]; then
+    sh "$DEST/register-ibus.sh" || true
 fi
 
 echo ""
 echo "Okhor installed to $DEST"
 echo ""
-echo "Next: add the keyboard:"
+echo "Okhor was added to GNOME input sources when gsettings is"
+echo "available (check the line above). Top bar shows অ while the"
+echo "Okhor keyboard is active; switch with Super+Space."
+echo "If it was not added, add it manually:"
 echo "  GNOME : Settings > Keyboard > Input Sources > + > Bangla > Okhor Bangla"
 echo "  KDE   : System Settings > Input Devices > Keyboard > Configure Input"
 echo "          Methods (IBus) > add 'Okhor Bangla'"
 echo "  other : your desktop's IBus settings, engine 'okhor'"
 echo ""
-echo "Type English (Avro Phonetic) and read Bangla. Keys:"
-echo "  Space / Enter  commit + learn the top candidate"
+echo "Type English (Avro Phonetic) and read Bangla, in ANY app. Keys:"
+echo "  Space / Enter  commit + learn the selected candidate"
+echo "  Arrows / Tab   move candidate selection"
 echo "  1-9            pick a candidate while composing"
 echo "  Backspace      edit,  Esc cancel"
 echo "  layout         switch from the IBus panel's Okhor property"
 echo ""
-echo "GUI app: launch 'Okhor Bangla Keyboard' (typing test + settings window)."
-echo "A terminal demo may also be bundled: ./okhor-terminal-demo (demo only; no tray/top-bar — pkg/ui has no tray API yet)."
+echo "Settings: launch 'Okhor Bangla Keyboard' -- a secondary"
+echo "settings/typing-test window (Blood pkg/ui), NOT the keyboard."
+echo "The keyboard itself is the IBus engine installed above."
+echo "A terminal demo may also be bundled: ./okhor-terminal-demo (demo only)."

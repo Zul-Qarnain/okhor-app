@@ -1,7 +1,7 @@
 # Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
 # Okhor GUI + IBus engine for Arch/KDE/GNOME, built from a
 # local okhor-app checkout (Blood builds the engine bridge
-# AND the pkg/ui GUI — no Qt/CMake anywhere in v0.6.0):
+# AND the pkg/ui GUI — no Qt/CMake anywhere in v0.7.0):
 #
 #   cd packaging/linux && makepkg -si
 #
@@ -9,7 +9,7 @@
 # makepkg copies this PKGBUILD's dir; we reference the repo
 # two levels up, which is where this file lives.)
 pkgname=okhor-app
-pkgver=0.6.1
+pkgver=0.7.0
 pkgrel=1
 pkgdesc="Okhor — Bangla keyboard (IBus engine + Blood pkg/ui GUI)"
 arch=('x86_64')

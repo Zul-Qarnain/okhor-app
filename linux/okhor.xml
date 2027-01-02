@@ -5,7 +5,7 @@
 <component>
   <name>org.freedesktop.IBus.Okhora</name>
   <description>Okhor Bangla input method (Avro Phonetic and fixed layouts)</description>
-  <version>0.6.1</version>
+  <version>0.7.0</version>
   <author>Mohammad Shihab Hossain</author>
   <license>MIT</license>
   <homepage>https://github.com/Zul-Qarnain/okhor-app</homepage>
@@ -18,6 +18,7 @@
       <author>Mohammad Shihab Hossain</author>
       <description>Okhor Bangla: type English, read Bangla. Avro Phonetic, Probhat, National, Munir Optima, Avro Easy, Bornona layouts with ranked candidates and a learned user dictionary.</description>
       <icon>@ICON@</icon>
+      <symbol>অ</symbol>
       <rank>80</rank>
     </engine>
   </engines>

@@ -15,7 +15,7 @@
 namespace okhorapp.state
 
 /// Application version (the app, not the engine library).
-pub const APP_VERSION: str = "0.6.1"
+pub const APP_VERSION: str = "0.7.0"
 
 /// Fixed layout names understood by the engine session API,
 /// in switcher order: Avro Phonetic first, then the five

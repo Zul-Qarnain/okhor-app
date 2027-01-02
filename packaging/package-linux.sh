@@ -10,7 +10,7 @@
 #                                ~/.local/wgpu-native/lib/)
 #   linux/{okhor_engine.py,okhor_ibus.py,okhor-ibus-engine,okhor.xml,okhor.svg}
 #
-#   packaging/package-linux.sh [v0.6.1] [outdir=dist]
+#   packaging/package-linux.sh [v0.7.0] [outdir=dist]
 #
 # Outputs in <outdir>:
 #   okhor-linux-x86_64-<tag>/...            staged tarball tree
@@ -18,7 +18,7 @@
 #   okhor-linux-x86_64_<ver>_amd64.deb      system-wide .deb
 set -eu
 cd "$(dirname "$0")/.."
-TAG="${1:-v0.6.1}"
+TAG="${1:-v0.7.0}"
 VER="${TAG#v}"
 OUT="${2:-dist}"
 
@@ -35,7 +35,7 @@ mkdir -p "$STAGE/engine"
 
 cp bridge/libokhor.so "$STAGE/engine/"
 cp linux/okhor_engine.py linux/okhor_ibus.py linux/okhor-ibus-engine \
-   linux/okhor.xml linux/okhor.svg "$STAGE/engine/"
+   linux/okhor.xml linux/okhor.svg linux/register-ibus.sh "$STAGE/engine/"
 chmod +x "$STAGE/engine/okhor-ibus-engine"
 cp packaging/linux/install.sh packaging/linux/uninstall.sh \
    packaging/linux/README.txt "$STAGE/"
@@ -47,7 +47,8 @@ if [ -f okhor-terminal-demo ]; then
 else
     echo "note: okhor-terminal-demo not built; tarball ships without the terminal demo" >&2
 fi
-# Blood pkg/ui GUI (headline app since v0.6.0; no Qt anywhere).
+# Secondary Blood pkg/ui settings window (v0.7.0: the IBus
+# system keyboard is the headline product; no Qt anywhere).
 if [ -f ./okhor-gui ]; then
     cp ./okhor-gui "$STAGE/okhor-gui"
     chmod +x "$STAGE/okhor-gui"
@@ -91,6 +92,7 @@ cp "$STAGE"/engine/libokhor.so \
    "$STAGE"/engine/okhor_ibus.py \
    "$STAGE"/engine/okhor-ibus-engine \
    "$STAGE"/engine/okhor.svg \
+   "$STAGE"/engine/register-ibus.sh \
    "$DEBROOT/usr/share/okhor/"
 [ -f "$STAGE/okhor-terminal-demo" ] && cp "$STAGE/okhor-terminal-demo" "$DEBROOT/usr/share/okhor/"
 if [ -f "$STAGE/okhor-gui" ]; then
@@ -139,6 +141,12 @@ set -e
 if [ "$1" = "configure" ] && command -v ibus >/dev/null 2>&1; then
     ibus restart 2>/dev/null || true
 fi
+# Per-user GNOME registration cannot run as root here; the
+# installing user runs the same one-command helper the
+# tarball installer runs:
+#   sh /usr/share/okhor/register-ibus.sh
+# (adds ('ibus','okhor') to input sources, verifies the
+# engine lists -- the top-bar অ icon when Okhor is active).
 exit 0
 EOF
 cat > "$DEBROOT/DEBIAN/postrm" <<'EOF'

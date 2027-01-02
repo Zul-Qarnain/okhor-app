@@ -1,4 +1,5 @@
-/// Okhor GUI (অক্ষর Okhor): the desktop app, built on
+/// Okhor SETTINGS WINDOW (অক্ষর Okhor): secondary Blood
+/// `pkg/ui` window (typing test + settings), built on
 /// Blood's first-party `pkg/ui` (native GPU windows: X11/
 /// Wayland + Vulkan/wgpu on Linux, D3D12 on Windows, Metal
 /// on macOS), over the `okhor` engine library and the pure
@@ -220,7 +221,7 @@ priv fn cli_line() -> Option<str> needs { std.sys.Env } {
     let args = std.os.args()
     for i in 0..args.len() {
         if args[i] == "--help" || args[i] == "-h" {
-            return .Some("Okhor GUI ${okhorapp.state.APP_VERSION} (engine okhor ${okhor.version()})\n\nUsage: okhor-gui [--help|--version]\n  With no flag, opens the Okhor window (Blood pkg/ui): click the\n  compose field and type English (Avro Phonetic or a fixed\n  layout), Space commits and learns, 1-6 pick a candidate,\n  Ctrl+T layout, Ctrl+B Bijoy, Ctrl+G theme, Ctrl+Y export\n  output to okhor-output.txt, Ctrl+Q quit.\n  Learned pairs persist to $$OKHOR_USERDICT (default okhor-userdict.tsv).\n  Terminal demo: okhor-terminal-demo (Blood pkg/tui).\n")
+            return .Some("Okhor GUI ${okhorapp.state.APP_VERSION} (engine okhor ${okhor.version()})\n\nUsage: okhor-gui [--help|--version]\n  With no flag, opens the Okhor SETTINGS window (Blood pkg/ui,\n  secondary -- the system keyboard is the OS IME engine: Linux\n  IBus, Windows TSF, macOS IMK, Android/iOS). Click the compose\n  field and type English (Avro Phonetic or a fixed layout),\n  Space commits and learns, 1-6 pick a candidate,\n  Ctrl+T layout, Ctrl+B Bijoy, Ctrl+G theme, Ctrl+Y export\n  output to okhor-output.txt, Ctrl+Q quit.\n  Learned pairs persist to $$OKHOR_USERDICT (default okhor-userdict.tsv).\n  Terminal demo: okhor-terminal-demo (Blood pkg/tui).\n")
         }
         if args[i] == "--version" || args[i] == "-V" {
             return .Some("okhor-gui ${okhorapp.state.APP_VERSION}\nengine okhor ${okhor.version()}\n")

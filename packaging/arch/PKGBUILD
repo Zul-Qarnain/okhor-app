@@ -1,6 +1,6 @@
 # Maintainer: Mohammad Shihab Hossain <68942280+Zul-Qarnain@users.noreply.github.com>
 pkgname=okhor-app
-pkgver=0.6.1
+pkgver=0.7.0
 pkgrel=1
 pkgdesc="Bangla system keyboard (IBus input method) - type English, read Bangla in every app"
 arch=('x86_64')
@@ -34,7 +34,9 @@ build() {
     # package.blood edge pins (release run 53232445633).
     blood pkg fetch
     blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
-    # Headline Blood pkg/ui GUI. The ui FFI host is Linux-optional:
+    # Secondary Blood pkg/ui settings window (the IBus system
+    # keyboard installed below is the headline). The ui FFI host
+    # is Linux-optional:
     # headers/libs for wayland/xcb/libxkbcommon/harfbuzz/fontconfig/
     # freetype + wgpu-native v29 in /usr/local (or /usr) enable the
     # real renderer; without wgpu the binary still builds (--help
@@ -52,7 +54,11 @@ package() {
     # packaging/package-linux.sh, which is the proven shape).
     install -Dm755 bridge/libokhor.so "${pkgdir}/usr/share/okhor/libokhor.so"
     install -Dm644 linux/okhor_engine.py linux/okhor_ibus.py linux/okhor.svg \
-        "${pkgdir}/usr/share/okhor/"
+        linux/register-ibus.sh "${pkgdir}/usr/share/okhor/"
+    # One-command GNOME registration for the installing user
+    # (pacman runs as root and cannot touch user gsettings):
+    # adds ('ibus','okhor'), restarts IBus, verifies listing.
+    install -Dm755 linux/register-ibus.sh "${pkgdir}/usr/bin/okhor-register-ibus"
     install -Dm755 linux/okhor-ibus-engine "${pkgdir}/usr/share/okhor/okhor-ibus-engine"
 
     # IBus component, system-wide. Placeholders in linux/okhor.xml
@@ -62,7 +68,8 @@ package() {
         -e "s|@ICON@|/usr/share/okhor/okhor.svg|" \
         linux/okhor.xml > "${pkgdir}/usr/share/ibus/component/okhor.xml"
 
-    # Blood pkg/ui GUI (headline) + terminal demo.
+    # Secondary settings window + terminal demo. The IBus
+    # component above (system-wide) is the system keyboard.
     install -Dm755 okhor-gui "${pkgdir}/usr/bin/okhor-gui"
     install -Dm755 okhor-terminal-demo "${pkgdir}/usr/share/okhor/okhor-terminal-demo"
     install -Dm644 gui/okhor-gui.desktop "${pkgdir}/usr/share/applications/okhor-gui.desktop"

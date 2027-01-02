@@ -1,4 +1,4 @@
-# Okhor GUI — Blood `pkg/ui` desktop app (since v0.6.0)
+# Okhor GUI — Blood `pkg/ui` desktop app (since v0.6.0; secondary settings window since v0.7.0)
 
 The GUI is now written in Blood in [`../src/gui.blood`](../src/gui.blood)
 (namespace `okhorapp.gui`, package entry `okhorapp.gui.main`), built on

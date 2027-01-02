@@ -40,7 +40,7 @@ add_custom_command(TARGET okhor-tip POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${OKHOR_BRIDGE_DLL}" "$<TARGET_FILE_DIR:okhor-tip>/okhor-bridge.dll")
 
-# NOTE (v0.6.0): the old C++ tray GUI (okhor-tray.exe) is
+# NOTE (v0.7.0): the old C++ tray GUI (okhor-tray.exe) is
 # REMOVED. The desktop GUI is now the Blood pkg/ui binary
 # (okhor-gui.exe, built by `blood build okhorapp.gui.main`
 # in CI — D3D12, no wgpu needed on Windows). This CMake

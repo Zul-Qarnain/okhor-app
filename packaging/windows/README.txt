@@ -14,7 +14,7 @@ INSTALL (no building needed)
    Start menu > type "cmd" > right-click > Run as administrator.
 3. In that window, go to the extracted folder, e.g.:
 
-       cd %USERPROFILE%\Downloads\okhor-windows-x86_64-v0.6.1
+       cd %USERPROFILE%\Downloads\okhor-windows-x86_64-v0.7.0
        register-okhor.cmd
 
    This copies both DLLs to %ProgramFiles%\Okhor and
@@ -34,7 +34,7 @@ only if you trust the download source.
 
 GUI APP (headline)
 ------------------
-okhor-gui.exe is the Blood pkg/ui GUI window (v0.6.0; the old
+okhor-gui.exe is the Blood pkg/ui settings window (secondary since v0.7.0; the old
 C++ tray app is removed — pkg/ui has no tray API yet): compose
 field, live composition + candidates, layout menu (Avro Phonetic + five fixed
 layouts), Bijoy toggle, Settings and Quit. Double-click for

@@ -105,6 +105,10 @@ class EngineCore:
             raise RuntimeError("okhor_session_new failed (bad libokhor?)")
         self.layout_idx = next(
             (i for i, (lid, _) in enumerate(LAYOUTS) if lid == layout), 0)
+        # Candidate selection cursor (OpenBangla/Avro behaviour):
+        # arrows/Tab move it; Space/Enter commit the selected
+        # candidate; a new typed character resets it to 0.
+        self._sel = 0
         self.userdict_path = userdict_path
         if userdict_path and os.path.exists(userdict_path):
             try:
@@ -114,6 +118,13 @@ class EngineCore:
                 self.lib.okhor_userdict_import(self.handle, b, n)
             except OSError:
                 pass
+
+    def reset(self):
+        self.lib.okhor_reset(self.handle)
+        self._sel = 0
+
+    def selected(self):
+        return self._sel
 
     def close(self):
         if self.handle:
@@ -176,14 +187,18 @@ class EngineCore:
     # -- key handling --------------------------------------------------
     def handle_key(self, key):
         """Process one key. `key` is a single character, or one of
-        "backspace", "space", "enter", "escape", "delete_word".
+        "backspace", "space", "enter", "escape", "delete_word",
+        "left", "right", "up", "down", "tab".
 
-        Returns dict(consumed, commit, preedit, candidates,
-        layout): commit is text to insert (or None), preedit the
-        live composition ("" when nothing is composing).
+        Returns dict(consumed, commit, preedit, candidates, aux,
+        selected, layout): commit is text to insert (or None);
+        preedit is the *selected candidate* shown under the
+        cursor (OpenBangla behaviour), aux is the raw typed
+        code (its preview/auxiliary text), selected the index.
         """
         result = {"consumed": False, "commit": None, "preedit": "",
-                  "candidates": [], "layout": self.layout_idx}
+                  "candidates": [], "aux": "", "selected": self._sel,
+                  "layout": self.layout_idx}
         composing = self.input_text() != ""
 
         def commit_pick(index):
@@ -191,13 +206,14 @@ class EngineCore:
             n = self.lib.okhor_commit(self.handle, index, buf, 65536)
             text = bytes(buf[:n]).decode("utf-8", "replace") if n >= 0 else ""
             self._persist()  # commit_learn already learned the pair
+            self._sel = 0
             result.update(consumed=True, commit=text, preedit="",
-                          candidates=[])
+                          candidates=[], aux="", selected=0)
 
         if composing:
             if key == "escape":
-                self.lib.okhor_reset(self.handle)
-                result.update(consumed=True)
+                self.reset()
+                result.update(consumed=True, selected=0)
                 return result
             if len(key) == 1 and key.isdigit() and key != "0":
                 idx = int(key) - 1
@@ -206,7 +222,26 @@ class EngineCore:
                     return result
                 # digit out of candidate range: fall through to feed
             if key in ("space", "enter"):
-                commit_pick(0)
+                n = self.lib.okhor_candidate_count(self.handle)
+                commit_pick(max(0, min(self._sel, n - 1)) if n else 0)
+                return result
+            if key in ("left", "up"):
+                n = self.lib.okhor_candidate_count(self.handle)
+                if n:
+                    self._sel = (self._sel - 1) % n
+                    result["consumed"] = True
+                    self._fill_live(result)
+                return result
+            if key in ("right", "down", "tab"):
+                n = self.lib.okhor_candidate_count(self.handle)
+                if n:
+                    self._sel = (self._sel + 1) % n
+                    result["consumed"] = True
+                    self._fill_live(result)
+                elif key != "tab":
+                    return result
+                else:
+                    commit_pick(0)
                 return result
             if key == "backspace":
                 self.lib.okhor_backspace(self.handle)
@@ -217,17 +252,39 @@ class EngineCore:
             elif len(key) == 1:
                 if not self._feed(key):
                     return result
+                self._sel = 0
                 result["consumed"] = True
             else:
                 return result
-            result["preedit"] = self.composition() if self.input_text() else ""
-            result["candidates"] = self.candidates() if result["preedit"] else []
+            if self.input_text():
+                self._fill_live(result)
             return result
 
         # Not composing: only a printable character starts a word.
         if len(key) == 1 and key != " ":
             if self._feed(key):
-                result.update(consumed=True,
-                              preedit=self.composition(),
-                              candidates=self.candidates())
+                self._sel = 0
+                result.update(consumed=True)
+                self._fill_live(result)
         return result
+
+    def _fill_live(self, result):
+        cands = self.candidates()
+        if cands:
+            self._sel = max(0, min(self._sel, len(cands) - 1))
+        else:
+            self._sel = 0
+        result["candidates"] = cands
+        result["aux"] = self.input_text()
+        result["selected"] = self._sel
+        # Preedit = selected candidate (falls back to the raw
+        # composition when the engine offers no candidates).
+        # A buffer containing a fed space is a multi-word
+        # composition (only reachable by feeding ' ' directly;
+        # the IBus shell commits on Space instead) -- keep the
+        # whole applied composition there for API compat.
+        raw = self.input_text()
+        if cands and " " not in raw and "\t" not in raw:
+            result["preedit"] = cands[self._sel]
+        else:
+            result["preedit"] = self.composition() if raw else "" 

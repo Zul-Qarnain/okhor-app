@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.7.0] — 2027-01-02
+
+**System keyboard is the headline again.** The Blood `pkg/ui`
+window is demoted to a secondary settings/typing-test window;
+the OS input-method engines (Linux IBus, Windows TSF, macOS
+IMK, Android IME, iOS extension) are the product. Behaviour
+now matches OpenBangla Keyboard key-for-key where noted in
+`docs/SYSTEM-KEYBOARD-BEHAVIOUR.md` (the full spec).
+
+- **Linux IBus engine aligned with OpenBangla:** preedit is the
+  selected candidate, auxiliary/preview text is the raw typed
+  code, horizontal 10-per-page lookup table with 1–9 labels
+  positioned by IBus at the cursor; Space commits the selected
+  candidate and passes through; Arrows/Tab move the selection;
+  Ctrl/Alt chords commit then pass through; focus-out finishes
+  the session without committing; key-release events ignored;
+  Ctrl+Backspace deletes a word (previously unreachable behind
+  the Ctrl rejection). `EngineCore` gains `aux`/`selected`
+  results and a selection cursor.
+- **One-command registration:** new `linux/register-ibus.sh`
+  adds `('ibus','okhor')` to GNOME input sources (idempotent,
+  `--remove` supported), restarts IBus and verifies
+  `ibus list-engine` shows okhor (top-bar অ while active).
+  Wired into the tarball `./install.sh`,
+  `linux/install-linux.sh`, and the AppImage
+  `--install-ibus` helper; shipped in the .deb
+  (`/usr/share/okhor/register-ibus.sh`) and Arch package
+  (`/usr/bin/okhor-register-ibus`). Component gains
+  `<symbol>অ</symbol>`.
+- **IBus shell startup fixes (found by the first live-daemon
+  test — the engine had never actually run under a daemon):**
+  factory must exist before the bus name is requested (else
+  the daemon calls a nonexistent Factory object); engine
+  instances need connection + object-path (else
+  `ibusfactory.c:276` assertion abort); plain `IBus.Factory`
+  + `create-engine` signal instead of a Python subclass;
+  `IBus.PropList` for properties; correct gi names
+  (`KEY_BackSpace`, `hide_auxiliary_text`,
+  `append_attribute`, `candidate-clicked` signal,
+  string-or-int `keyval_to_unicode`).
+- **Docs/download page lead with the system keyboard:** README
+  and `docs/index.html` open with per-OS install/switch steps;
+  every "GUI app (headline)" claim removed (README, GUI help
+  text, `packaging/linux/README.txt`, installer messages).
+- **Release guards:** `linux/tests/test_release_guards.py`
+  pins the v0.6.0 Arch (`libxkbcommon`, never bare
+  `xkbcommon`) and Android (`setup-gradle` + explicit
+  `working-directory: android`, never the deprecated
+  gradle-build-action) fixes and cross-file version equality.
+  (Both fixes landed in 0.6.1; this keeps them landed.)
+
+Engine dependency unchanged (blood-okhor v0.5.1).
+
 ## [0.6.1] — 2027-01-02
 
 Release fix for v0.6.0 (run 53260842050: linux/windows/macos/

@@ -3,6 +3,9 @@
 set -eu
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/okhor"
 COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/ibus/component"
+if [ -f "$DEST/register-ibus.sh" ]; then
+    sh "$DEST/register-ibus.sh" --remove || true
+fi
 rm -rf "$DEST" "$COMP_DIR/okhor.xml"
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/okhor-gui.desktop" \
       "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/okhor-gui.svg"

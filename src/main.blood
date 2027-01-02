@@ -2,8 +2,10 @@
 /// window built on Blood's first-party `pkg/tui`, over
 /// the `okhor` engine library (Avro Phonetic + five fixed
 /// layouts, ranked candidates, learned user dictionary,
-/// Bijoy conversion). Since v0.6.0 the headline desktop
-/// app is the `pkg/ui` GUI in `src/gui.blood` (binary
+/// Bijoy conversion). Since v0.7.0 the headline product
+/// is the OS system keyboard (IBus engine in `linux/`,
+/// TSF/IMK/Android/iOS shells over the same bridge);
+/// the `pkg/ui` GUI in `src/gui.blood` (binary
 /// `okhor-gui`, wgpu-native v29 renderer — CI installs it
 /// and renders a headless frame); this terminal program
 /// survives ONLY as the `okhor-terminal-demo` fallback/
