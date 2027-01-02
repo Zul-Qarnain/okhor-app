@@ -105,7 +105,7 @@ final class KeyboardViewController: UIInputViewController {
         row.axis = .horizontal
         row.spacing = 4
         if needsInputModeSwitchKey {
-            row.addArrangedSubview(keyButton("🌐", #selector(switchKeyboard(_:))))
+            row.addArrangedSubview(keyButton("🌐", #selector(switchKeyboard(_:forEvent:))))
         }
         row.addArrangedSubview(keyButton(layoutLabels[layoutIdx], #selector(layoutTapped(_:))))
         row.addArrangedSubview(keyButton("␣ space", #selector(spaceTapped(_:))))
@@ -184,8 +184,8 @@ final class KeyboardViewController: UIInputViewController {
         refresh()
     }
 
-    @objc private func switchKeyboard(_ sender: UIButton) {
-        handleInputModeList(from: view, with: sender)
+    @objc private func switchKeyboard(_ sender: UIButton, forEvent event: UIEvent) {
+        handleInputModeList(from: view, with: event)
     }
 
     @objc private func candidateTapped(_ sender: UIButton) {
