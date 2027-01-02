@@ -105,7 +105,7 @@ final class KeyboardViewController: UIInputViewController {
         row.axis = .horizontal
         row.spacing = 4
         if needsInputModeSwitchKey {
-            row.addArrangedSubview(keyButton("🌐", #selector(switchKeyboard(_:forEvent:))))
+            row.addArrangedSubview(keyButton("🌐", #selector(switchKeyboard(_:forEvent:)), events: .allTouchEvents))
         }
         row.addArrangedSubview(keyButton(layoutLabels[layoutIdx], #selector(layoutTapped(_:))))
         row.addArrangedSubview(keyButton("␣ space", #selector(spaceTapped(_:))))
@@ -114,14 +114,14 @@ final class KeyboardViewController: UIInputViewController {
         return row
     }
 
-    private func keyButton(_ title: String, _ action: Selector) -> UIButton {
+    private func keyButton(_ title: String, _ action: Selector, events: UIControl.Event = .touchUpInside) -> UIButton {
         let b = UIButton(type: .system)
         b.setTitle(title, for: .normal)
         b.setTitleColor(.white, for: .normal)
         b.titleLabel?.font = UIFont.systemFont(ofSize: 17)
         b.backgroundColor = UIColor(white: 0.28, alpha: 1)
         b.layer.cornerRadius = 6
-        b.addTarget(self, action: action, for: .touchUpInside)
+        b.addTarget(self, action: action, for: events)
         b.accessibilityLabel = title
         return b
     }
