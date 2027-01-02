@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.5.0] — 2027-01-02
+
+Everything lands in one release: the real GUI app, Arch +
+AppImage packaging, the mobile keyboards, and the
+capital-typing quality fix on engine v0.5.1. History was
+rebuilt linear on v0.3.0 (no merge commits) so the publish
+script can replay it; trees are identical to the branch
+results (mobile v0.4.0, GUI, Arch/AppImage, quality).
+
+- **GUI app (headline):** Linux `okhor-gui` (Qt6 tray icon,
+  settings window with live typing test/candidate popup,
+  OpenBangla-style top bar, learned-dictionary view),
+  Windows `okhor-tray.exe`, macOS menu-bar extra + Settings
+  window. The terminal program remains as
+  `okhor-terminal (demo)`.
+- **Arch Linux:** `okhor-app-0.5.0-1-x86_64.pkg.tar.zst`
+  (`packaging/arch/`, AUR-ready; Blood itself is installed
+  from the official Blood release until it reaches Arch
+  repos). **AppImage:** `Okhor-x86_64.AppImage`
+  (`packaging/appimage/`) — first run offers the per-user
+  IBus install, as an AppImage cannot register a system
+  keyboard by itself.
+- **Mobile (since 0.4.0, now on the linear mainline):**
+  Android APK (debug-signed, ARM64) and the iOS keyboard
+  extension source build (no IPA — needs a paid Apple
+  Developer membership; explained honestly on the download
+  page).
+- **Quality:** engine v0.5.1 resolves sentence-case/all-caps
+  typing through the dictionary, so "Amar nam Mohammad
+  Shihab Hossain" commits as
+  "আমার নাম মোহাম্মদ শিহাব হোসাইন" instead of case-garbled
+  output; the bridge never splits a UTF-8 codepoint when
+  truncating. App engine dep bumped to `v0.5.1` — publish
+  order: push `blood-okhor` v0.5.1 first, then this repo.
+- Download page buttons: Linux tarball/.deb/Arch/AppImage,
+  Windows, macOS, Android APK, iOS source note. Version
+  bumped to 0.5.0 everywhere (`package.blood`,
+  `src/state.blood`, Info.plist, `okhor.xml`, Android/iOS,
+  GUI, packaging defaults, docs).
+
 ## [0.4.1] — 2027-01-01
 
 Quality fix (engine v0.5.1): sentence-case and all-caps typing

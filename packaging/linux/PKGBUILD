@@ -9,7 +9,7 @@
 # makepkg copies this PKGBUILD's dir; we reference the repo
 # two levels up, which is where this file lives.)
 pkgname=okhor-app
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="Okhor — Bangla keyboard (IBus engine + Qt6 tray/settings GUI)"
 arch=('x86_64')

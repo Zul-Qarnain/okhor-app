@@ -743,7 +743,7 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ShowSettingsWindow(hinst);
         } else if (id == IDM_ABOUT) {
             MessageBoxW(hwnd,
-                        L"Okhor 0.4.0 - Bangla keyboard (type English, read Bangla).\r\n\r\n"
+                        L"Okhor 0.5.0 - Bangla keyboard (type English, read Bangla).\r\n\r\n"
                         L"Layouts: Avro Phonetic, Probhat, National, Munir Optima, Avro Easy, Bornona.\r\n"
                         L"The keyboard itself is the TSF service (okhor-tip.dll); this tray app is its control centre.",
                         L"About Okhor", MB_OK | MB_ICONINFORMATION);

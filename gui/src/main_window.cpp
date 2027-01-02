@@ -37,7 +37,7 @@
 
 namespace {
 
-const char *kVersion = "0.4.0";
+const char *kVersion = "0.5.0";
 
 // Dark-first stylesheet (Okhor brand green #0b3d2e accents).
 const char *kDarkStyle = R"(

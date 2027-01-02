@@ -26,9 +26,9 @@ Local dry-run (Linux):
 blood pkg fetch
 blood build . --emit cdylib --emit-header bridge/okhor_abi.h -o bridge/libokhor.so
 blood build okhorapp.main -o okhor-app
-sh packaging/package-linux.sh v0.4.0 dist
-tar -tzf dist/okhor-linux-x86_64-v0.4.0.tar.gz
-dpkg-deb --contents dist/okhor-linux-x86_64_0.4.0_amd64.deb
+sh packaging/package-linux.sh v0.5.0 dist
+tar -tzf dist/okhor-linux-x86_64-v0.5.0.tar.gz
+dpkg-deb --contents dist/okhor-linux-x86_64_0.5.0_amd64.deb
 ```
 
 Arch + AppImage dry-runs (Linux):
