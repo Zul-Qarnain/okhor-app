@@ -28,7 +28,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers xvfb patchelf
           curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
-          sudo python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+          sudo python3 -m zipfile -e /tmp/wgpu-native.zip /tmp/wgpu-native
           sudo cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
           sudo cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
           sudo ldconfig
@@ -118,7 +118,7 @@ jobs:
           docker run --rm -v "$PWD/.ci-arch:/ci" -v "$PWD:/src:ro" archlinux:base bash -euc '
             pacman -Syu --noconfirm --needed base-devel git curl clang lld ibus python python-gobject wayland libxcb libxkbcommon harfbuzz fontconfig freetype2 vulkan-icd-loader
             curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
-            python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+            python3 -m zipfile -e /tmp/wgpu-native.zip /tmp/wgpu-native
             cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
             cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
             ldconfig
@@ -162,7 +162,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers xvfb patchelf
           curl -fSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
-          sudo python3 -c "import zipfile; zipfile.ZipFile('/tmp/wgpu-native.zip').extractall('/tmp/wgpu-native')"
+          sudo python3 -m zipfile -e /tmp/wgpu-native.zip /tmp/wgpu-native
           sudo cp -r /tmp/wgpu-native/include/webgpu /usr/local/include/
           sudo cp /tmp/wgpu-native/lib/libwgpu_native.so /usr/local/lib/
           sudo ldconfig
