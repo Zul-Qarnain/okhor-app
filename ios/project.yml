@@ -23,7 +23,8 @@ settings:
     MARKETING_VERSION: "0.7.0"
     CURRENT_PROJECT_VERSION: "8"
     SWIFT_VERSION: "5.0"
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: ""  
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
 targets:
   OkhorApp:
     type: application
